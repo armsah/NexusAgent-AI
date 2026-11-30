@@ -1,0 +1,29 @@
+{
+    "schemaVersion":  1,
+    "baselineCommit":  "e0d8bca9a08c3f8b0b95d468cfa5d0f75aad27d5",
+    "capturedAtUtc":  "2026-11-30T13:46:35.6737269Z",
+    "database":  "PostgreSQL",
+    "registrySchema":  "streaming_governance",
+    "appendOnlyHistory":  true,
+    "acceptancePrecedence":  true,
+    "explicitAdmission":  true,
+    "revocationSupported":  true,
+    "registeredAcceptanceTenants":  [
+                                        "e738-operational-6be60b0a-9d9e-41a1-9302-98af8c39f3d5",
+                                        "e738-operational-820d3a6f-b61a-45c4-b2be-43ec4892f363",
+                                        "e738-operational-df936035-332a-4062-b583-440cd2afc02b"
+                                    ],
+    "operationalAdmissions":  0,
+    "transactionalAssertionsPassed":  9,
+    "transactionalAssertionsFailed":  0,
+    "testRecordsRolledBack":  true,
+    "publicAccessRevoked":  true,
+    "dedicatedReaderRoleConfigured":  false,
+    "javaExportIntegrated":  false,
+    "databaseRestartVerified":  false,
+    "formalE73806Closure":  false,
+    "assertionCountingCorrection":  "VERIFY_DISTINCT_ASSERTION_MARKERS",
+    "testsRepeatedDuringRecovery":  0,
+    "logSha256":  "5F073C6C1C3A54B9F28474C68DFC4AAB9B3ACA3FA2A5E2F3AA4B36FD00A5B3A2",
+    "cloudExpenditureEUR":  0
+}

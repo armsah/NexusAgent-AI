@@ -403,6 +403,20 @@ required before operational cutover.
 - Policy: `docs/architecture/e738-durable-recovery-policy.md`.
 - Cloud expenditure: EUR 0.
 
+### E7 PostgreSQL tenant classification registry
+
+- Durable append-only tenant classification decisions.
+- Explicit admission and revocation.
+- Permanent acceptance-identity exclusion precedence.
+- Unknown identities remain unclassified.
+- Nine distinct transactional database assertions passed.
+- Acceptance test records rolled back.
+- Three acceptance identities persisted.
+- Zero operational admissions.
+- Dedicated reader authorization and Java export integration pending.
+- Evidence: `docs/architecture/e738-postgres-registry.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
