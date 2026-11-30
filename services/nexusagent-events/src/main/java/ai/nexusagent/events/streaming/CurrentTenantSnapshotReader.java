@@ -133,21 +133,37 @@ public final class CurrentTenantSnapshotReader {
             java.nio.file.Path acceptanceRegistry)
             throws Exception {
 
+        return readOperational(
+                bootstrap,
+                generation,
+                sourceTopic,
+                acceptanceRegistry,
+                java.util.Set.of());
+    }
+
+    public static Map<String, JsonNode> readOperational(
+            String bootstrap,
+            StreamGeneration generation,
+            String sourceTopic,
+            java.nio.file.Path acceptanceRegistry,
+            java.util.Set<String> admittedTenants)
+            throws Exception {
+
         var excluded = AcceptanceTenantRegistry.read(
                 acceptanceRegistry);
 
-        var snapshots = new HashMap<>(
-                read(bootstrap, generation, sourceTopic));
-
-        excluded.forEach(snapshots::remove);
-
-        return Map.copyOf(snapshots);
+        return OperationalSnapshotAdmission.select(
+                read(bootstrap, generation, sourceTopic),
+                admittedTenants,
+                excluded);
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 3) {
+
+        if (args.length != 4) {
             throw new IllegalArgumentException(
-                    "Expected bootstrap servers, generation and acceptance registry");
+                    "Expected bootstrap servers, generation, "
+                    + "acceptance registry and admission registry");
         }
 
         var generation = StreamGeneration.resolve(args[1]);
@@ -156,7 +172,9 @@ public final class CurrentTenantSnapshotReader {
                 args[0],
                 generation,
                 generation.topics().tenantAnalytics(),
-                java.nio.file.Path.of(args[2]));
+                java.nio.file.Path.of(args[2]),
+                AcceptanceTenantRegistry.read(
+                        java.nio.file.Path.of(args[3])));
 
         System.out.println(new ObjectMapper().writeValueAsString(
                 Map.of(
@@ -164,6 +182,7 @@ public final class CurrentTenantSnapshotReader {
                         "sourceTopic",
                         generation.topics().tenantAnalytics(),
                         "historicalCoverageComplete", false,
+                        "admissionPolicy", "EXPLICIT_ALLOWLIST",
                         "snapshots", snapshots)));
     }
 }

@@ -379,6 +379,20 @@ required before operational cutover.
 - Final historical disposition and delivery closure remain pending.
 - Cloud expenditure: EUR 0.
 
+### E7 fail-closed operational snapshot admission
+
+- Explicit tenant admission with default exclusion of unverified snapshots.
+- Registered acceptance identities override operational admission.
+- Live Spring recovery, deduplication and raw snapshot preservation verified.
+- Operational CLI export verified.
+- Targeted acceptance: 9 passed, zero failures, errors or skips.
+- Cumulative distinct tests passed across recorded runs: 833.
+- Unverified historical records and residual topics preserved.
+- No historical migration or production cutover performed.
+- Registry authority and durability remain outstanding.
+- Evidence: `docs/architecture/e738-final-disposition.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

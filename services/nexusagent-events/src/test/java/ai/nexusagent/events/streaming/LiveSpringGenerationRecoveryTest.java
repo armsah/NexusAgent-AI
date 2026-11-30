@@ -143,15 +143,25 @@ class LiveSpringGenerationRecoveryTest {
                                 topics.tenantAnalytics(),
                                 registry);
 
-                assertFalse(operational.containsKey(tenant));
+                assertTrue(operational.isEmpty());
 
-                for (var entry : exported.entrySet()) {
-                    if (!AcceptanceTenantRegistry.read(registry)
-                            .contains(entry.getKey())) {
-                        assertEquals(entry.getValue(),
-                                operational.get(entry.getKey()));
-                    }
-                }
+                var explicitlyAdmitted =
+                        CurrentTenantSnapshotReader.readOperational(
+                                BOOTSTRAP,
+                                generation,
+                                topics.tenantAnalytics(),
+                                registry,
+                                java.util.Set.of(tenant));
+
+                assertTrue(explicitlyAdmitted.isEmpty());
+
+                var rawAfterExport =
+                        CurrentTenantSnapshotReader.read(
+                                BOOTSTRAP,
+                                generation,
+                                topics.tenantAnalytics());
+
+                assertEquals(exported, rawAfterExport);
 
                 System.out.println(
                         "ACCEPTANCE_EXPORT_EXCLUSION_PASSED");
