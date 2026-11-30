@@ -891,6 +891,37 @@ public sealed class E10JwtHttpAcceptanceTests
                         await count.ExecuteScalarAsync()));
             }
 
+            await E10DurableAuthorizationAcceptance.RunAsync(
+                databaseClient,
+                databaseConnection,
+                fixtureTenant,
+                fixtureRequester,
+                Token(
+                    tenant: fixtureTenant,
+                    requester: fixtureRequester,
+                    role: "NexusAgent.AgentExecutor"),
+                Token(
+                    tenant: fixtureTenant + "-foreign",
+                    requester: fixtureRequester,
+                    role: "NexusAgent.AgentExecutor"),
+                Token(
+                    tenant: fixtureTenant,
+                    requester: "foreign-requester",
+                    role: "NexusAgent.AgentExecutor"),
+                Token(
+                    tenant: fixtureTenant,
+                    requester: "e103-trusted-approver",
+                    role: "NexusAgent.Approver"),
+                Token(
+                    tenant: fixtureTenant + "-foreign",
+                    requester: "e103-trusted-approver",
+                    role: "NexusAgent.Approver"),
+                Token(
+                    tenant: fixtureTenant,
+                    requester: fixtureRequester,
+                    role: "NexusAgent.Approver"),
+                ownerToken);
+
             // Exercise authenticated document ownership and retrieval.
             var searchTerm = "nexusacceptance" +
                 Guid.NewGuid().ToString("N");

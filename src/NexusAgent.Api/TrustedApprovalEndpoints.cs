@@ -59,6 +59,57 @@ public static class TrustedApprovalEndpoints
             .RequireAuthorization(
                 TrustedAuthenticationExtensions.ApproverPolicy);
 
+        // Approvers may discover approvals belonging to workflows
+        // within their authenticated tenant. The requester is
+        // obtained from the persisted workflow, never from headers
+        // or a caller-supplied requester identifier.
+        approvals.MapGet(
+            "/workflows/{workflowId:guid}",
+            async (
+                Guid workflowId,
+                ResourceRequestIdentity identity,
+                NexusAgent.Application.Abstractions.IWorkflowRepository repository,
+                IWorkflowApprovalDiscovery discovery,
+                IApprovalStore store,
+                CancellationToken cancellationToken) =>
+            {
+                var workflow = await repository.GetByIdAsync(
+                    workflowId, cancellationToken);
+
+                if (workflow is null ||
+                    !string.Equals(
+                        workflow.TenantId,
+                        identity.TenantId,
+                        StringComparison.Ordinal))
+                    return Results.NotFound();
+
+                var ids = await discovery.FindAsync(
+                    workflowId,
+                    identity.TenantId,
+                    workflow.RequesterId,
+                    cancellationToken);
+
+                var result = new List<object>();
+
+                foreach (var id in ids)
+                {
+                    var item = await store.GetAsync(
+                        id, cancellationToken);
+
+                    if (Visible(item, identity) &&
+                        item!.WorkflowId == workflowId &&
+                        string.Equals(
+                            item.Action.RequesterId,
+                            workflow.RequesterId,
+                            StringComparison.Ordinal))
+                    {
+                        result.Add(Project(item, identity));
+                    }
+                }
+
+                return Results.Ok(result);
+            });
+
         approvals.MapGet(
             "/{id:guid}",
             async (

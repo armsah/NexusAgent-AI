@@ -1101,6 +1101,35 @@ acceptance. E10.3 remains open.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.3 authenticated durable execution and approval security
+
+- Production execution, inspection and cancellation exercised through
+  real Kestrel transport with signed JWTs and PostgreSQL.
+- An authorized invocation against an existing leased execution
+  returns HTTP 202 without bypassing the agent verifier.
+- Foreign tenants and requesters cannot execute, inspect or cancel
+  another caller's execution.
+- Pending and Running executions can be cancelled by their authorized
+  owner. Cancelled executions cannot be reclaimed.
+- Trusted approvers can discover approvals for workflows within
+  their authenticated tenant.
+- Approval and denial persist the authenticated approver identity.
+- Self-approval, self-denial, forged decision identity, cross-tenant
+  decisions and duplicate decisions are rejected.
+- Independent PostgreSQL contexts verify durable state.
+- Local development approval and cancellation regressions retained.
+- Consolidated targeted regression: 119/119 passed.
+- Verified distinct automated test inventory: 1018.
+
+Acceptance uses seeded execution and approval fixtures. A completed
+production agent plan, expired-lease recovery, autonomous worker
+authorization and live high-risk tool invocation are not established.
+
+E10.3 remains open pending those acceptance requirements.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
