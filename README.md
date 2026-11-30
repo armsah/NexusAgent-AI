@@ -91,9 +91,9 @@ acceptance requirements remain mandatory in E5 and E15.
 - E6.5 CLOSED: Functional transformations and analytics. 40 Java tests passed.
 
 - E7.1 CLOSED: digest-pinned Kafka KRaft infrastructure, explicit topics, publication, consumption and persistent replay verified.
-- E7.2-E7.4 OPEN: durable event production, Kafka Streams and final acceptance.
+- E7.2-E7.4 CLOSED: durable event production, Kafka Streams and final acceptance.
 
-- E7.2 progress: Kafka producer transport and partition-key validation implemented; transactional integration remains open.
+- Historical checkpoint: E7.2 progress: Kafka producer transport and partition-key validation implemented; transactional integration remains open.
 
 - E7.2 progress: document publisher integrated with Kafka; live transport delivery verified.
 
@@ -111,7 +111,7 @@ acceptance requirements remain mandatory in E5 and E15.
 
 - E7.2: Document predecessor ordering CLOSED; 18 targeted tests passed.
 
-- E7.2: Rejection lifecycle, atomic approval association and automatic expiration verified; continuation, domain rejection tests and recovery acceptance remain open.
+- Historical checkpoint: E7.2: Rejection lifecycle, atomic approval association and automatic expiration verified; continuation, domain rejection tests and recovery acceptance remain open.
 
 - E7.2 workflow-bound gateway CLOSED: PostgreSQL-backed single-use approval consumption, workflow and caller binding, concurrent invocation protection and replay rejection verified locally.
 
@@ -141,7 +141,7 @@ acceptance requirements remain mandatory in E5 and E15.
 
 - E7.3.7 CLOSED: live Kafka broker interruption recovery, aborted transaction isolation, fresh-directory changelog restoration, buffered sequence recovery and duplicate suppression; 133 passing Java tests.
 
-- E7.3.8 checkpoint: 133 passing Java tests; consolidated streaming regression passed; six mandatory operational acceptance gates remain open.
+- Historical checkpoint: E7.3.8 checkpoint: 133 passing Java tests; consolidated streaming regression passed; six mandatory operational acceptance gates remain open.
 
 - E738-01 CLOSED: forced JVM termination during an uncommitted Kafka Streams transaction, committed replay, duplicate suppression and restored tenant counters; 134 passing Java tests.
 
@@ -173,7 +173,7 @@ UUID-scoped acceptance topic infrastructure provides owned-resource
 cleanup. Synthetic snapshot classification preserves authoritative
 tenants and prohibits prefix-only deletion decisions.
 
-E738-04 through E738-06 remain open pending runtime integration,
+Historical checkpoint: E738-04 through E738-06 remain open pending runtime integration,
 isolated live acceptance and verified synthetic reconciliation.
 
 ### Integrated streaming acceptance
@@ -476,11 +476,17 @@ required before operational cutover.
 - Original inference termination root cause remains unproven.
 - Validation is local; historical completeness and production cutover are not established.
 - Cloud expenditure: EUR 0.
-- E7.4 CLOSED; E7 pull-request merge remains pending.
+- E7.4 CLOSED; E7 pull request #13 successfully merged.
 - Evidence: docs/architecture/e74-final-clean-regression.json
 
 
-### E7 - Kafka and Kafka Streams integration: implementation CLOSED
+### E7 - Kafka and Kafka Streams integration: CLOSED
+
+> Final status: E7 CLOSED. Earlier progress entries are historical
+> checkpoints, not outstanding requirements. All six E7.3.8 gates
+> and E7.4 are closed. PR #13 is merged. Historical completeness
+> and production cutover remain outside the verified acceptance scope.
+
 
 - E7.1, E7.2, E7.3 and E7.4 acceptance completed.
 - E7.3.8: all six requirements closed.
@@ -496,7 +502,7 @@ required before operational cutover.
 - Historical completeness, historical migration and production cutover are not established or authorized.
 - Original inference termination root cause remains unproven.
 - Cloud expenditure: EUR 0.
-- Integration closure requires successful PR merge into main.
+- Integration CLOSED: PR #13 merged into main on 2026-11-30.
 - Evidence: docs/architecture/e7-formal-closure.json
 
 ## How can I run or inspect the demo?
