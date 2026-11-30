@@ -617,6 +617,223 @@ required before operational cutover.
 - Evidence: docs/architecture/e8-formal-closure.json
 - Cloud expenditure: EUR 0.
 
+
+### E9.1 - Angular frontend foundation
+
+- Angular CLI 21.2.31 initialized under services/nexusagent-dashboard.
+- Standalone components, strict TypeScript, routing, SCSS and RxJS.
+- Reproducible npm dependency installation verified.
+- High-severity dependency audit gate passed.
+- Production build passed.
+- Frontend foundation tests: 2 passed.
+- Prior backend regression: 895 passed.
+- E9.1 CLOSED; functional dashboard implementation remains OPEN.
+- Architecture: docs/architecture/e9-angular-dashboard.md
+- Evidence: docs/architecture/e91-angular-foundation.json
+
+
+### E9.2 - Angular workflow console
+
+- Typed Angular 21 and RxJS workflow API client with runtime response validation.
+- Workflow creation, UUID-based inspection, status monitoring and execution-step inspection.
+- Non-overlapping five-second polling, cancellation on selection changes and terminal-state termination.
+- Local same-origin development proxy bound to loopback.
+- Production frontend build and 23 automated frontend tests passed.
+- Development-only server identity; no browser-supplied tenant or requester authority.
+- Live browser/backend acceptance, polling behavior tests, governed approval endpoints and decision controls remain pending.
+- E9 remains open. Production authentication is assigned to E10.
+- Evidence: `docs/architecture/e92-workflow-console.json`.
+- Cloud expenditure: EUR 0.
+
+
+### E9.2 - Live API contract recovery
+
+- Actual development backend startup and PostgreSQL workflow persistence verified.
+- Real workflow creation and retrieval through the Angular proxy passed.
+- Native Node.js TypeScript validation was incompatible with Angular decorators.
+- Corrected validation uses Angular-compiled Vitest tests with captured synthetic API responses.
+- Four additional contract tests verify decoding, database timestamp precision and server-controlled identity.
+- Frontend regression: 27 passed; cumulative distinct tests: 922.
+- Production Angular build passed.
+- No additional workflow created during contract recovery.
+- Live missing-workflow handling, browser interaction, polling behavior and governed approval controls remain pending.
+- E9.2 and E9 remain open.
+- Evidence: docs/architecture/e92-live-contract-recovery.json
+- Cloud expenditure: EUR 0.
+
+
+### E9.2 - Live Chromium browser acceptance
+
+- Playwright browser-testing dependency pinned in the npm lockfile.
+- Actual Angular rendering and PostgreSQL-backed workflow retrieval verified.
+- Real API polling, cancellation and HTTP 404 handling verified.
+- Invalid identifier rejection, keyboard navigation and narrow viewport verified.
+- Angular regression: 27 passed; browser acceptance: 7 passed.
+- Total frontend tests: 34; cumulative distinct tests: 929.
+- Zero failures, skipped or flaky browser tests.
+- Existing synthetic acceptance workflow reused.
+- No additional workflows created.
+- Terminal-state polling, non-overlapping polling and browser creation acceptance remain pending.
+- Governed approval implementation remains pending.
+- Production authentication remains assigned to E10.
+- E9 remains open.
+- Evidence: docs/architecture/e92-browser-acceptance.json
+- Cloud expenditure: EUR 0.
+
+
+### E9.2 - Formal workflow API and monitoring closure
+
+- E9.2 CLOSED within the local workflow API and browser-monitoring scope.
+- Actual browser workflow creation and PostgreSQL persistence verified.
+- Actual workflow retrieval, polling, cancellation and HTTP 404 handling verified.
+- Terminal polling, non-overlapping requests, selection cancellation and duplicate submission guards verified with controlled browser HTTP responses.
+- Angular tests: 27 passed; browser tests: 12 passed.
+- Total frontend tests: 39; cumulative distinct tests: 934.
+- Zero failures, skipped or flaky tests.
+- Production Angular build and high-severity dependency audit gate passed.
+- Client-side duplicate submission prevention does not establish server-side creation idempotency.
+- Synthetic workflow cleanup remains pending.
+- E9.3 governed approval implementation remains OPEN.
+- Production authentication remains assigned to E10.
+- Full cross-language regression and main integration remain pending.
+- Evidence: docs/architecture/e92-formal-closure.json
+- Cloud expenditure: EUR 0.
+
+### E9.3 - Governed approval API
+
+The dashboard approval API delegates decisions to the existing
+governed approval service. It is disabled by default and restricted
+to explicitly enabled loopback development sessions.
+
+Backend compilation and 82 targeted governance tests passed.
+An initial crash-recovery failure is retained in the acceptance
+evidence; its root cause has not been conclusively established.
+
+Production authentication, Angular decision controls and
+endpoint-specific acceptance remain outstanding.
+
+### E9.3 - Angular approval controls
+
+The dashboard supports capability-gated approval inspection and
+approve/deny decisions using the existing governed backend API.
+The client validates approval contracts, prevents duplicate submissions
+and clears inaccessible approval details.
+
+Angular production build and 40 tests passed.
+Workflow execution controls and live endpoint/browser acceptance
+remain open. Production authentication remains assigned to E10.
+
+### E9.3 - Workflow approval discovery
+
+The dashboard discovers approvals associated with the selected
+workflow through a tenant-, requester- and workflow-scoped
+PostgreSQL query. Discovery is limited to 100 records and remains
+subject to the local approval capability gate.
+
+Backend and Angular builds passed, together with 45 Angular tests.
+Live decision acceptance and workflow execution integration remain open.
+
+### E9.3 - Durable agent execution controls
+
+The Angular dashboard invokes the existing governed durable agent
+execution API, inspects execution state and exposes cancellation
+for eligible executions. The workflow UUID is the stable execution
+identifier; no browser-supplied caller identity is accepted.
+
+Verified: backend and Angular builds, 57 Angular tests,
+4 targeted browser tests, live execution identity binding,
+missing approval rejection and malformed decision rejection.
+
+Nonempty approval discovery, persisted approve/deny decisions,
+live cancellation and complete browser regression remain open.
+
+### E9 - Frontend hardening
+
+Workflow monitoring clears inaccessible state. Approval selection
+uses generation guards to reject stale responses. Responsive controls
+and reduced-motion support have been strengthened.
+
+- Angular tests: 57 passed.
+- Browser tests: 16 passed.
+- Dependency audit: 16 moderate, 0 high, 0 critical.
+- Forced Angular downgrade: none.
+
+Formal closure remains conditional on positive live approval
+acceptance, cancellation, full cross-language regression and cleanup.
+
+### E9 - Environment boundary correction
+
+Dashboard approval routes are registered exclusively in Development.
+Production and Staging business-endpoint exclusion tests passed.
+Existing runtime approval capability checks remain intact.
+
+
+### E9 - Regression and dependency assessment
+
+- Verified test inventory: 968.
+- C# 406, Python 151, Java 338, Angular 57.
+- Final Playwright regression after execution selection correction: 16 passed.
+- Production and Staging endpoint exclusion regression passed.
+- Java MongoDB acceptance cleanup verified.
+- Production dependency audit: zero reported vulnerabilities.
+- Development-inclusive moderate findings: 16.
+- Execution selection now preserves state across same-workflow refreshes.
+- Positive live approval, cancellation, dashboard cleanup and formal integration remain open.
+- Cloud expenditure: EUR 0.
+
+### E9.3 - Positive dashboard HTTP approval acceptance
+
+Actual Kestrel HTTP and PostgreSQL acceptance verifies nonempty approval
+discovery, persisted approval and denial, duplicate-decision rejection,
+foreign-tenant and foreign-requester isolation, cross-origin rejection,
+and cleanup of newly created acceptance fixtures.
+
+Verified test inventory: 969. Production authentication remains E10 scope.
+
+
+### E9.3 - Live cancellation acceptance
+
+Actual Kestrel HTTP and PostgreSQL acceptance verifies cancellation
+of Pending and Running execution fixtures, durable terminal state,
+duplicate rejection, workflow binding, tenant/requester isolation
+and prevention of reclaiming cancelled executions.
+
+Active inference interruption is not established by this test.
+
+Verified test inventory: 970.
+
+
+### E9.5 - Scoped historical dashboard cleanup
+
+PostgreSQL metadata-driven transactional cleanup removed 6
+historical synthetic dashboard workflows and associated execution,
+checkpoint, approval and SQL event records. Post-commit verification
+confirmed zero remaining workflows matching the scoped acceptance patterns.
+
+Kafka broker cleanup is not established.
+Browser acceptance requires a newly provisioned workflow fixture.
+
+
+### E9 - Angular dashboard formal closure
+
+**Local-scope status: CLOSED.**
+
+E0-E9 are closed: 10 of 16 engineering stages (62.50%).
+Completion register: 23 CLOSED / 18 OPEN.
+
+Verified distinct test inventory: 970:
+408 C#, 151 Python, 338 Java, 57 Angular and 16 Playwright.
+
+The inventory combines the prior 968-test regression and two additional
+passing HTTP integration tests. Production authentication, active
+inference interruption, historical cross-system cleanup and production
+release authorization are not established.
+
+Sixteen moderate development dependency findings remain tracked for E13.
+The recorded production dependency audit contains zero findings.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

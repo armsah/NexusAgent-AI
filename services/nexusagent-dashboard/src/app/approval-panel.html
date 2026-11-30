@@ -1,0 +1,97 @@
+<section aria-labelledby="approval-heading">
+  <h2 id="approval-heading">Governed approvals</h2>
+
+  @if (checking()) {
+    <p role="status">Checking approval capability...</p>
+  } @else if (!enabled()) {
+    <p>Local approval controls are disabled.</p>
+  } @else {
+    <p class="notice">
+      Simulated local approver. Not production authentication.
+      Inspect the action and payload digest before deciding.
+    </p>
+
+    @if (workflowId()) {
+      <h3>Workflow approvals</h3>
+
+      <button type="button"
+              [disabled]="discovering() || busy()"
+              (click)="refreshDiscovery()">
+        Refresh workflow approvals
+      </button>
+
+      @if (discovering()) {
+        <p role="status">Retrieving workflow approvals...</p>
+      } @else if (discoveryError()) {
+        <p role="alert">{{ discoveryError() }}</p>
+      } @else if (discovered().length === 0) {
+        <p>No workflow approvals found.</p>
+      } @else {
+        <ul>
+          @for (item of discovered(); track item.approvalId) {
+            <li>
+              <p>{{ item.toolName }} - {{ item.status }}</p>
+              <button type="button"
+                      [disabled]="busy()"
+                      (click)="selectApproval(item.approvalId)">
+                Inspect {{ item.approvalId }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    <form (ngSubmit)="inspect()">
+      <label for="approval-id">Approval UUID</label>
+      <input id="approval-id"
+             name="approvalId"
+             [(ngModel)]="approvalId"
+             (ngModelChange)="clearSelection()"
+             [disabled]="busy()"
+             autocomplete="off"
+             spellcheck="false"
+             maxlength="36">
+      <button type="submit" [disabled]="busy()">
+        Inspect approval
+      </button>
+    </form>
+
+    @if (approval(); as a) {
+      <dl>
+        <dt>Status</dt><dd>{{ a.status }}</dd>
+        <dt>Workflow</dt><dd>{{ a.workflowId }}</dd>
+        <dt>Requester</dt><dd>{{ a.requesterId }}</dd>
+        <dt>Tenant</dt><dd>{{ a.tenantId }}</dd>
+        <dt>Tool</dt><dd>{{ a.toolName }}</dd>
+        <dt>Risk</dt><dd>{{ a.risk }}</dd>
+        <dt>Payload digest</dt><dd>{{ a.payloadDigest }}</dd>
+        <dt>Expires</dt><dd>{{ a.expiresAt | date:'medium' }}</dd>
+        <dt>Approver</dt><dd>{{ a.approverId || 'Not decided' }}</dd>
+      </dl>
+
+      @if (a.canDecide && a.status === 'Pending') {
+        <div class="actions">
+          <button type="button"
+                  [disabled]="busy()"
+                  (click)="decide(true)">
+            Approve action
+          </button>
+          <button type="button"
+                  [disabled]="busy()"
+                  (click)="decide(false)">
+            Deny action
+          </button>
+        </div>
+      }
+    }
+  }
+
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+</section>

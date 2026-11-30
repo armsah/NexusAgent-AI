@@ -64,3 +64,12 @@ public interface IApprovalStore
         CancellationToken cancellationToken,
         Guid? workflowId = null);
 }
+
+public interface IWorkflowApprovalDiscovery
+{
+    Task<IReadOnlyList<Guid>> FindAsync(
+        Guid workflowId,
+        string tenantId,
+        string requesterId,
+        CancellationToken cancellationToken);
+}

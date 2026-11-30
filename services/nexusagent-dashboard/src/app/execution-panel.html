@@ -1,0 +1,79 @@
+<section aria-labelledby="execution-heading">
+  <h2 id="execution-heading">Durable agent execution</h2>
+
+  <p class="notice">
+    Local development execution. The server controls agent authorization.
+    Execution and workflow lifecycle states are distinct.
+  </p>
+
+  @if (workflow(); as w) {
+    <p>Workflow: {{ w.id }}</p>
+
+    @if (w.request.length > 2000) {
+      <p role="alert">
+        Agent execution requires a request of at most 2000 characters.
+      </p>
+    }
+
+    <div class="actions">
+      <button type="button"
+              [disabled]="executing() || cancelling() ||
+                          w.request.length > 2000"
+              (click)="execute()">
+        {{ executing() ? 'Executing agents...' : 'Execute / resume agents' }}
+      </button>
+
+      <button type="button"
+              [disabled]="executing() || cancelling()"
+              (click)="inspect()">
+        Inspect execution
+      </button>
+
+      <button type="button"
+              [disabled]="!monitoring()"
+              (click)="stop()">
+        Stop execution monitoring
+      </button>
+    </div>
+
+    @if (state(); as s) {
+      <dl>
+        <dt>Execution status</dt><dd>{{ s.status }}</dd>
+        <dt>Execution UUID</dt><dd>{{ s.executionId }}</dd>
+        <dt>Next stage</dt><dd>{{ s.nextStage }}</dd>
+        <dt>Attempt count</dt><dd>{{ s.attemptCount }}</dd>
+        <dt>Deadline</dt><dd>{{ s.deadlineAt | date:'medium' }}</dd>
+        <dt>Failure code</dt><dd>{{ s.failureCode || 'None' }}</dd>
+      </dl>
+
+      @if (s.status === 'Pending' || s.status === 'Running') {
+        <button type="button"
+                [disabled]="cancelling() || executing()"
+                (click)="cancel()">
+          Cancel execution
+        </button>
+      }
+    }
+
+    @if (result(); as r) {
+      <h3>Execution result</h3>
+      <p>{{ r.succeeded ? 'Succeeded' : 'Rejected' }}</p>
+      <p>{{ r.answer }}</p>
+
+      <ul>
+        @for (stage of r.stages; track stage.agentName) {
+          <li>
+            {{ stage.agentName }}:
+            {{ stage.succeeded ? 'Passed' : 'Rejected' }}
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p>Select a workflow before executing agents.</p>
+  }
+
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+</section>

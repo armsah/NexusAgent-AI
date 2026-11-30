@@ -165,6 +165,11 @@ workflows.MapPost(
 
 
 }
+if (app.Environment.IsDevelopment())
+{
+    NexusAgent.Api.DashboardApprovalEndpoints.MapDashboardApprovalEndpoints(app);
+}
+
 app.Run();
 
 public sealed record CreateWorkflowRequest(string Request);

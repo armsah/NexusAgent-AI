@@ -1,0 +1,23 @@
+{
+    "stage":  "E9.4",
+    "status":  "LOCAL_DEPENDENCY_RISK_ASSESSED",
+    "sourceCommit":  "a33f876843f1969b69a78e658c184e90497d7475",
+    "recordedAtUtc":  "2026-11-30T19:07:08.1286628+00:00",
+    "allDependencyVulnerabilities":  {
+                                         "low":  0,
+                                         "moderate":  16,
+                                         "high":  0,
+                                         "critical":  0,
+                                         "total":  16
+                                     },
+    "productionDependencyVulnerabilities":  0,
+    "productionAuditExit":  0,
+    "completeAuditExit":  1,
+    "residualRisk":  "Development dependency exposure remains.",
+    "compatibleRemediationPreviouslyAttempted":  true,
+    "breakingForcedDowngradeAuthorized":  false,
+    "remediationOwner":  "Project maintainer",
+    "remediationGate":  "E13 dependency security automation",
+    "productionReleaseAuthorized":  false,
+    "formalClosure":  false
+}

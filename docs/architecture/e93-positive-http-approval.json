@@ -1,0 +1,23 @@
+{
+    "stage":  "E9.3",
+    "status":  "POSITIVE_DASHBOARD_HTTP_APPROVAL_ACCEPTANCE_PASSED",
+    "baseline":  "2ae0048680e8a1abd6c685b346117078f77ae664",
+    "recordedAtUtc":  "2026-11-30T19:21:05.3221140+00:00",
+    "actualKestrelHttp":  true,
+    "actualPostgreSqlPersistence":  true,
+    "nonemptyApprovalDiscoveryPassed":  true,
+    "approvePersistencePassed":  true,
+    "denyPersistencePassed":  true,
+    "duplicateDecisionRejected":  true,
+    "foreignTenantIsolationPassed":  true,
+    "foreignRequesterIsolationPassed":  true,
+    "crossOriginDecisionRejected":  true,
+    "missingDecisionRejected":  true,
+    "newApprovalFixturesCleanupPassed":  true,
+    "testsAdded":  1,
+    "verifiedTestInventory":  969,
+    "productionAuthenticationEstablished":  false,
+    "liveCancellationAcceptancePassed":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0
+}

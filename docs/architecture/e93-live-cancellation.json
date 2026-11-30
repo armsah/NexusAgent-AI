@@ -1,0 +1,23 @@
+{
+    "stage":  "E9.3",
+    "status":  "LIVE_HTTP_CANCELLATION_ACCEPTANCE_PASSED",
+    "baseline":  "932da81c15c45aaffdb195d385161f3e3a9dc99f",
+    "recordedAtUtc":  "2026-11-30T19:25:41.8119677+00:00",
+    "initialCompilationError":  "CS0136",
+    "compilationErrorCorrected":  true,
+    "actualKestrelHttp":  true,
+    "actualPostgreSqlPersistence":  true,
+    "pendingCancellationPassed":  true,
+    "runningCancellationPassed":  true,
+    "duplicateCancellationRejected":  true,
+    "workflowBindingPassed":  true,
+    "tenantIsolationPassed":  true,
+    "requesterIsolationPassed":  true,
+    "cancelledExecutionCannotBeReclaimed":  true,
+    "activeInferenceInterruptionVerified":  false,
+    "testsAdded":  1,
+    "verifiedTestInventory":  970,
+    "historicalDashboardCleanupPassed":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0
+}

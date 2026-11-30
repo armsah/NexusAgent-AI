@@ -1,0 +1,119 @@
+<header class="topbar">
+  <div>
+    <p class="eyebrow">Governed agent orchestration</p>
+    <h1>NexusAgent AI</h1>
+  </div>
+  <span class="badge">Local development</span>
+</header>
+
+<main>
+  <section class="notice">
+    <strong>Development environment</strong>
+    <p>Server-controlled local identity. Production authentication is not enabled.
+      Creating a workflow does not automatically execute an agent.</p>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Create workflow</h2>
+      <form (ngSubmit)="create()">
+        <label for="request">Workflow request</label>
+        <textarea id="request" name="request"
+          [(ngModel)]="request" maxlength="4000"
+          rows="5" required></textarea>
+        <p class="muted">{{ request.length }} / 4000 characters</p>
+        <button type="submit"
+          [disabled]="busy() || !request.trim()">
+          {{ busy() ? 'Creating...' : 'Create workflow' }}
+        </button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Inspect workflow</h2>
+      <form (ngSubmit)="inspect()">
+        <label for="workflow-id">Workflow UUID</label>
+        <input id="workflow-id" name="workflowId"
+          [(ngModel)]="lookupId" autocomplete="off" required />
+        <div class="actions">
+          <button type="submit" [disabled]="busy()">Inspect / refresh</button>
+          <button type="button" class="secondary"
+            (click)="stop()" [disabled]="!monitoring()">Stop monitoring</button>
+        </div>
+      </form>
+      <p class="muted">
+        {{ monitoring() ? 'Monitoring every 5 seconds' : 'Monitoring stopped' }}
+      </p>
+    </section>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (workflow(); as current) {
+    <section class="panel details">
+      <div class="heading">
+        <h2>Workflow details</h2>
+        <span class="status">{{ current.status }}</span>
+      </div>
+
+      @if (refreshedAt(); as refreshed) {
+        <p class="muted">
+          Last successful response: {{ refreshed | date:'medium' }}
+        </p>
+      }
+
+      @if (error()) {
+        <p class="error">Displayed information may be stale.</p>
+      }
+
+      <dl>
+        <dt>Workflow ID</dt><dd>{{ current.id }}</dd>
+        <dt>Tenant</dt><dd>{{ current.tenantId }}</dd>
+        <dt>Requester</dt><dd>{{ current.requesterId }}</dd>
+        <dt>Created</dt><dd>{{ current.createdAtUtc | date:'medium' }}</dd>
+        <dt>Updated</dt><dd>{{ current.updatedAtUtc | date:'medium' }}</dd>
+        <dt>Request</dt><dd class="content">{{ current.request }}</dd>
+      </dl>
+
+      @if (current.failureReason) {
+        <p class="error">{{ current.failureReason }}</p>
+      }
+
+      @if (current.status === 'WaitingForApproval') {
+        <div class="notice">
+          <strong>Human approval required</strong>
+          <p>Execution is awaiting a governed approval decision.
+            Decision controls are unavailable until the approval API is enabled.</p>
+        </div>
+      }
+
+      <h3>Execution steps ({{ current.steps.length }})</h3>
+
+      @for (step of current.steps; track step.id) {
+        <article class="step">
+          <h4>{{ step.name }}</h4>
+          <p>{{ step.completedAtUtc ? 'Finished' : 'In progress' }}</p>
+          <p class="muted">Started: {{ step.startedAtUtc | date:'medium' }}</p>
+          @if (step.completedAtUtc) {
+            <p class="muted">Finished: {{ step.completedAtUtc | date:'medium' }}</p>
+          }
+          @if (step.outcome) {
+            <p class="content">{{ step.outcome }}</p>
+          }
+        </article>
+      } @empty {
+        <p class="muted">No execution steps recorded.</p>
+      }
+    </section>
+  } @else {
+    <section class="panel">
+      <h2>Workflow details</h2>
+      <p class="muted">Create or inspect a workflow to view its recorded state.</p>
+    </section>
+  }
+</main>
+<app-approval-panel [workflowId]="workflow()?.id ?? null" />
+
+<app-execution-panel [workflow]="workflow()" />
