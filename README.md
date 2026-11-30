@@ -780,6 +780,16 @@ Existing runtime approval capability checks remain intact.
 - Execution selection now preserves state across same-workflow refreshes.
 - Positive live approval, cancellation, dashboard cleanup and formal integration remain open.
 - Cloud expenditure: EUR 0.
+
+### E9.3 - Positive dashboard HTTP approval acceptance
+
+Actual Kestrel HTTP and PostgreSQL acceptance verifies nonempty approval
+discovery, persisted approval and denial, duplicate-decision rejection,
+foreign-tenant and foreign-requester isolation, cross-origin rejection,
+and cleanup of newly created acceptance fixtures.
+
+Verified test inventory: 969. Production authentication remains E10 scope.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
