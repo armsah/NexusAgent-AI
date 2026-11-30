@@ -512,10 +512,23 @@ required before operational cutover.
 - Tenant analytics and agent artifact collections have schema validation and unique compound indexes.
 - Nine live acceptance assertions, restart persistence and isolated acceptance cleanup passed.
 - Java synchronous MongoDB driver integrated; compilation passed.
-- Java repository acceptance remains pending.
+- Java repository acceptance passed: 20/20 tests.
 - PostgreSQL remains authoritative.
 - Evidence: docs/architecture/e81-mongodb-foundation.json
 - Cloud expenditure: EUR 0.
+
+
+### E8.1 - MongoDB persistence foundation: CLOSED
+
+- Nine infrastructure assertions and 20 Java repository tests passed.
+- Tenant-scoped artifact lookup, payload integrity verification and bounded payload size.
+- Immutable repository insert-or-verify semantics.
+- Identical replay accepted; conflicting replay rejected.
+- Concurrent duplicate suppression and client reconnection verified.
+- Authentication and deletion restrictions verified.
+- Acceptance records cleaned using administrative credentials.
+- Operational authorization and analytics synchronization remain E8.2-E8.3 scope.
+- Evidence: docs/architecture/e81-java-persistence.json
 
 ## How can I run or inspect the demo?
 
