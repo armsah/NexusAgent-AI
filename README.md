@@ -645,6 +645,22 @@ required before operational cutover.
 - Evidence: `docs/architecture/e92-workflow-console.json`.
 - Cloud expenditure: EUR 0.
 
+
+### E9.2 - Live API contract recovery
+
+- Actual development backend startup and PostgreSQL workflow persistence verified.
+- Real workflow creation and retrieval through the Angular proxy passed.
+- Native Node.js TypeScript validation was incompatible with Angular decorators.
+- Corrected validation uses Angular-compiled Vitest tests with captured synthetic API responses.
+- Four additional contract tests verify decoding, database timestamp precision and server-controlled identity.
+- Frontend regression: 27 passed; cumulative distinct tests: 922.
+- Production Angular build passed.
+- No additional workflow created during contract recovery.
+- Live missing-workflow handling, browser interaction, polling behavior and governed approval controls remain pending.
+- E9.2 and E9 remain open.
+- Evidence: docs/architecture/e92-live-contract-recovery.json
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
