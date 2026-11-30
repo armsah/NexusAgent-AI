@@ -1026,6 +1026,28 @@ remain outstanding.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.2 final resource security acceptance
+
+- Actual Production application using real Kestrel transport.
+- Signed JWT authentication and PostgreSQL resource isolation.
+- Authenticated oversized workflow requests rejected with HTTP 413.
+- Excessive header size and count rejected with HTTP 431.
+- Server remains operational following transport rejection.
+- Oversized workflow requests create no persisted records.
+- Shared principals retain read access without acquiring mutation rights.
+- Unauthorized shared-principal metadata changes, content changes and
+  deletion rejected without altering persisted document state.
+- Consolidated security regression: 103/103 passed.
+- Verified distinct automated test inventory: 1004.
+
+Formal closure review remains required. Exact chunked payload boundary,
+authenticated business-endpoint chunked acceptance, external identity
+provider validation and public ACL management are not established by
+this acceptance.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

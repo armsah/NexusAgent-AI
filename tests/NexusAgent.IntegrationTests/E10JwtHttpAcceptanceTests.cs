@@ -549,12 +549,17 @@ public sealed class E10JwtHttpAcceptanceTests
                 "DocumentStorage:RootPath", fixtureStorage);
         });
 
-        using var databaseClient = databaseFactory.CreateClient(
-            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false
-            });
+        databaseFactory.UseKestrel(0);
+
+        using var databaseClient = databaseFactory.CreateClient();
+
+        Assert.NotNull(databaseClient.BaseAddress);
+        Assert.True(databaseClient.BaseAddress!.IsLoopback);
+        Assert.NotEqual(80, databaseClient.BaseAddress.Port);
+        Assert.NotEqual(443, databaseClient.BaseAddress.Port);
+
+        Console.WriteLine(
+            $"Production Kestrel address: {databaseClient.BaseAddress}");
 
         var ownerToken = Token(
             tenant: fixtureTenant,
@@ -652,6 +657,94 @@ public sealed class E10JwtHttpAcceptanceTests
                     HttpMethod.Get, workflowPath, rejectedToken);
 
                 Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+            }
+
+            // The database acceptance host now uses a real Kestrel
+            // listener, rather than the in-memory TestServer.
+            Assert.True(databaseClient.BaseAddress!.IsLoopback);
+            Assert.True(databaseClient.BaseAddress.Port > 0);
+
+            var oversizedWorkflowBody =
+                System.Text.Json.JsonSerializer.Serialize(
+                    new { request = new string('x', 65537) });
+
+            using (var oversizedWorkflow =
+                await SendWorkflowRequest(
+                    HttpMethod.Post,
+                    "/api/workflows/",
+                    ownerToken,
+                    oversizedWorkflowBody))
+            {
+                Assert.Equal(
+                    HttpStatusCode.RequestEntityTooLarge,
+                    oversizedWorkflow.StatusCode);
+            }
+
+            // Reject excessive headers at the actual transport layer.
+            using (var excessiveHeaderRequest =
+                new HttpRequestMessage(HttpMethod.Get, workflowPath))
+            {
+                excessiveHeaderRequest.Headers.Authorization =
+                    new AuthenticationHeaderValue(
+                        "Bearer", ownerToken);
+
+                excessiveHeaderRequest.Headers.TryAddWithoutValidation(
+                    "X-Acceptance-Oversized",
+                    new string('a', 40000));
+
+                using var excessiveHeaderResponse =
+                    await databaseClient.SendAsync(
+                        excessiveHeaderRequest);
+
+                Assert.Equal(
+                    431, (int)excessiveHeaderResponse.StatusCode);
+            }
+
+            using (var excessiveHeaderCount =
+                new HttpRequestMessage(HttpMethod.Get, workflowPath))
+            {
+                excessiveHeaderCount.Headers.Authorization =
+                    new AuthenticationHeaderValue(
+                        "Bearer", ownerToken);
+
+                for (var index = 0; index < 110; index++)
+                {
+                    excessiveHeaderCount.Headers.TryAddWithoutValidation(
+                        $"X-Acceptance-{index}", "1");
+                }
+
+                using var response =
+                    await databaseClient.SendAsync(
+                        excessiveHeaderCount);
+
+                Assert.Equal(431, (int)response.StatusCode);
+            }
+
+            // Confirm the server remains healthy after rejection.
+            using (var healthyOwnerRead =
+                await SendWorkflowRequest(
+                    HttpMethod.Get, workflowPath, ownerToken))
+            {
+                Assert.Equal(
+                    HttpStatusCode.OK, healthyOwnerRead.StatusCode);
+            }
+
+            // Oversized workflow requests must not create records.
+            await using (var count = database.CreateCommand())
+            {
+                count.CommandText = """
+                    SELECT COUNT(*)
+                    FROM workflows
+                    WHERE tenant_id = @tenant
+                    """;
+
+                count.Parameters.AddWithValue(
+                    "tenant", fixtureTenant);
+
+                Assert.Equal(
+                    1L,
+                    Convert.ToInt64(
+                        await count.ExecuteScalarAsync()));
             }
 
             // Exercise authenticated document ownership and retrieval.
@@ -1206,6 +1299,85 @@ public sealed class E10JwtHttpAcceptanceTests
                     Assert.Contains(
                         documentId,
                         await GroundedSources(sharedToken, false));
+
+                    // Read sharing must not implicitly grant ownership
+                    // or permission to mutate the document.
+                    using var sharedMetadataMutation =
+                        await SendDocumentRequest(
+                            HttpMethod.Put,
+                            documentPath,
+                            sharedToken,
+                            JsonBody(new
+                            {
+                                expectedVersion = 1,
+                                title = "Unauthorized shared mutation",
+                                classification = "Internal"
+                            }));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound,
+                        sharedMetadataMutation.StatusCode);
+
+                    using var sharedContentMutation =
+                        await SendDocumentRequest(
+                            HttpMethod.Put,
+                            documentPath + "/content",
+                            sharedToken,
+                            DocumentForm(false));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound,
+                        sharedContentMutation.StatusCode);
+
+                    using var sharedDeletion =
+                        await SendDocumentRequest(
+                            HttpMethod.Delete,
+                            documentPath,
+                            sharedToken,
+                            JsonBody(new { expectedVersion = 1 }));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound,
+                        sharedDeletion.StatusCode);
+
+                    await using (var preserved = database.CreateCommand())
+                    {
+                        preserved.CommandText = """
+                            SELECT owner_id, title, version, content_version
+                            FROM knowledge_documents
+                            WHERE id = @id AND tenant_id = @tenant
+                            """;
+
+                        preserved.Parameters.AddWithValue(
+                            "id", documentId);
+
+                        preserved.Parameters.AddWithValue(
+                            "tenant", fixtureTenant);
+
+                        await using var reader =
+                            await preserved.ExecuteReaderAsync();
+
+                        Assert.True(await reader.ReadAsync());
+                        Assert.Equal(fixtureRequester, reader.GetString(0));
+                        Assert.Equal(documentTitle, reader.GetString(1));
+                        Assert.Equal(1, reader.GetInt32(2));
+                        Assert.Equal(1, reader.GetInt32(3));
+                    }
+
+                    using var preservedSharedContent =
+                        await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath + "/content",
+                            sharedToken);
+
+                    Assert.Equal(
+                        HttpStatusCode.OK,
+                        preservedSharedContent.StatusCode);
+
+                    Assert.Equal(
+                        documentText,
+                        await preservedSharedContent.Content
+                            .ReadAsStringAsync());
 
                     // Sharing does not cross tenant boundaries.
                     Assert.Empty(await HybridSearch(
