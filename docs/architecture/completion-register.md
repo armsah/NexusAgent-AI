@@ -33,7 +33,7 @@ No required feature may remain a placeholder.
 | CR-015 | Java functional event processing service | E6 | CLOSED |
 | CR-016 | Kafka and Kafka Streams integration | E7 | CLOSED |
 | CR-017 | NoSQL agent artifact persistence | E8 | CLOSED |
-| CR-018 | Angular monitoring and approval interface | E9 | OPEN |
+| CR-018 | Angular monitoring and approval interface | E9 | CLOSED |
 | CR-019 | REST integration and contract testing | E10 | OPEN |
 | CR-020 | Production authentication and endpoint authorization | E10 | OPEN |
 | CR-021 | Docker and Kubernetes deployment | E11 | OPEN |
