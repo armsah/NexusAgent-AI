@@ -7,18 +7,28 @@ namespace NexusAgent.Api.Agents;
 
 public static class MultiAgentEndpoints
 {
-    public static void MapMultiAgentEndpoints(this WebApplication app)
+    public static void MapMultiAgentEndpoints(
+        this WebApplication app,
+        bool trustedAuthentication = false)
     {
-        if (!app.Environment.IsDevelopment())
+        if (!trustedAuthentication && !app.Environment.IsDevelopment())
             throw new InvalidOperationException(
-                "Development agent endpoints are disabled.");
+                "Unauthenticated agent endpoints are disabled.");
 
-        app.MapPost(
+        var endpoints = app.MapGroup("");
+
+        if (trustedAuthentication)
+        {
+            endpoints.RequireAuthorization(
+                TrustedAuthenticationExtensions.AgentPolicy);
+        }
+
+        endpoints.MapPost(
             "/api/workflows/{id:guid}/agents/execute",
             async (
                 Guid id,
                 Guid? executionId,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 IWorkflowRepository repository,
                 DurableMultiAgentCoordinator coordinator,
                 IDurableAgentExecutionStore store,
@@ -92,12 +102,12 @@ public static class MultiAgentEndpoints
                 }
             });
 
-        app.MapGet(
+        endpoints.MapGet(
             "/api/workflows/{id:guid}/agents/executions/{executionId:guid}",
             async (
                 Guid id,
                 Guid executionId,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 IDurableAgentExecutionStore store,
                 CancellationToken cancellationToken) =>
             {
@@ -123,12 +133,12 @@ public static class MultiAgentEndpoints
                 });
             });
 
-        app.MapPost(
+        endpoints.MapPost(
             "/api/workflows/{id:guid}/agents/executions/{executionId:guid}/cancel",
             async (
                 Guid id,
                 Guid executionId,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 IDurableAgentExecutionStore store,
                 CancellationToken cancellationToken) =>
             {

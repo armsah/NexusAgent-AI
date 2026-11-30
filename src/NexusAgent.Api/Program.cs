@@ -68,6 +68,13 @@ if (enableDevelopmentAgents)
         DevelopmentAgentAuthorizationPolicy>();
 }
 
+if (authenticationConfigured)
+{
+    builder.Services.AddScoped<
+        IAgentAuthorizationPolicy,
+        TrustedAgentAuthorizationPolicy>();
+}
+
 var app = builder.Build();
 
 app.Use(NexusAgent.Api.Security.RequestSizePolicy.EnforceAsync);
@@ -131,8 +138,16 @@ if (authenticationConfigured || allowLocalDevelopment)
     resources.MapGroundedQuestionEndpoints();
 }
 
-if (enableDevelopmentAgents)
+if (authenticationConfigured)
+{
+    app.MapMultiAgentEndpoints(trustedAuthentication: true);
+    NexusAgent.Api.TrustedApprovalEndpoints
+        .MapTrustedApprovalEndpoints(app);
+}
+else if (enableDevelopmentAgents)
+{
     app.MapMultiAgentEndpoints();
+}
 
 
 app.MapNexusAgentHealthEndpoints();

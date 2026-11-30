@@ -505,11 +505,58 @@ public sealed class E10JwtHttpAcceptanceTests
                 response.StatusCode);
         }
 
+        // Production execution requires the trusted executor role.
+        // An authenticated caller without that role receives 403,
+        // rather than the historical development-only 404.
+        foreach (var endpoint in new[]
+        {
+            (HttpMethod.Post,
+                $"/api/workflows/{resourceId}/agents/execute"),
+            (HttpMethod.Get,
+                $"/api/workflows/{resourceId}/agents/executions/{resourceId}"),
+            (HttpMethod.Post,
+                $"/api/workflows/{resourceId}/agents/executions/{resourceId}/cancel"),
+            (HttpMethod.Get,
+                $"/api/approvals/{resourceId}"),
+            (HttpMethod.Post,
+                $"/api/approvals/{resourceId}/decision")
+        })
+        {
+            using var anonymousRequest =
+                new HttpRequestMessage(
+                    endpoint.Item1,
+                    endpoint.Item2);
+
+            using var anonymousResponse =
+                await applicationClient.SendAsync(
+                    anonymousRequest);
+
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                anonymousResponse.StatusCode);
+
+            using var unprivilegedRequest =
+                new HttpRequestMessage(
+                    endpoint.Item1,
+                    endpoint.Item2);
+
+            unprivilegedRequest.Headers.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer", valid);
+
+            using var unprivilegedResponse =
+                await applicationClient.SendAsync(
+                    unprivilegedRequest);
+
+            Assert.Equal(
+                HttpStatusCode.Forbidden,
+                unprivilegedResponse.StatusCode);
+        }
+
         foreach (var path in new[]
         {
             $"/api/workflows/{resourceId}/start",
             $"/api/workflows/{resourceId}/complete",
-            $"/api/workflows/{resourceId}/agents/execute",
             $"/api/dashboard/approvals/{resourceId}/decision"
         })
         {

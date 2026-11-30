@@ -1078,6 +1078,29 @@ deployed production infrastructure are not established by this closure.
 
 Next: production agent execution and trusted approver authorization.
 
+
+### E10.3 production execution and approval authorization foundation
+
+- Production execution, inspection and cancellation routes require
+  the NexusAgent.AgentExecutor role.
+- Execution identity is derived from validated JWT claims.
+- Executor authorization binds tenant, requester and permitted agent.
+- Production approval inspection and decision routes require
+  the NexusAgent.Approver role.
+- Approval decisions use the authenticated approver identity and tenant.
+- Cross-tenant approval access is rejected.
+- Self-approval and self-denial are prohibited.
+- Existing durable approval service remains authoritative.
+- Fourteen additional executor authorization tests.
+- Targeted regression: 117/117 passed.
+- Verified distinct automated test inventory: 1018.
+
+End-to-end production execution, cancellation, durable worker recovery,
+approval discovery and persisted approval decisions require additional
+acceptance. E10.3 remains open.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
