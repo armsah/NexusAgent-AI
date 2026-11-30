@@ -661,6 +661,25 @@ required before operational cutover.
 - Evidence: docs/architecture/e92-live-contract-recovery.json
 - Cloud expenditure: EUR 0.
 
+
+### E9.2 - Live Chromium browser acceptance
+
+- Playwright browser-testing dependency pinned in the npm lockfile.
+- Actual Angular rendering and PostgreSQL-backed workflow retrieval verified.
+- Real API polling, cancellation and HTTP 404 handling verified.
+- Invalid identifier rejection, keyboard navigation and narrow viewport verified.
+- Angular regression: 27 passed; browser acceptance: 7 passed.
+- Total frontend tests: 34; cumulative distinct tests: 929.
+- Zero failures, skipped or flaky browser tests.
+- Existing synthetic acceptance workflow reused.
+- No additional workflows created.
+- Terminal-state polling, non-overlapping polling and browser creation acceptance remain pending.
+- Governed approval implementation remains pending.
+- Production authentication remains assigned to E10.
+- E9 remains open.
+- Evidence: docs/architecture/e92-browser-acceptance.json
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
