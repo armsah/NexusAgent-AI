@@ -802,6 +802,17 @@ Active inference interruption is not established by this test.
 
 Verified test inventory: 970.
 
+
+### E9.5 - Scoped historical dashboard cleanup
+
+PostgreSQL metadata-driven transactional cleanup removed 6
+historical synthetic dashboard workflows and associated execution,
+checkpoint, approval and SQL event records. Post-commit verification
+confirmed zero remaining workflows matching the scoped acceptance patterns.
+
+Kafka broker cleanup is not established.
+Browser acceptance requires a newly provisioned workflow fixture.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
