@@ -1,0 +1,389 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using NexusAgent.Api.Identity;
+using Xunit;
+
+namespace NexusAgent.IntegrationTests;
+
+public sealed class E10JwtHttpAcceptanceTests
+{
+    [Fact]
+    public async Task SignedTokensEnforceIdentityAndRolePolicies()
+    {
+        using var signingRsa = RSA.Create(2048);
+        using var foreignRsa = RSA.Create(2048);
+        using var tlsRsa = RSA.Create(2048);
+
+        var signingKey = new RsaSecurityKey(signingRsa)
+        {
+            KeyId = "acceptance-signing-key"
+        };
+
+        var foreignKey = new RsaSecurityKey(foreignRsa)
+        {
+            KeyId = signingKey.KeyId
+        };
+
+        var certificateRequest = new CertificateRequest(
+            "CN=localhost",
+            tlsRsa,
+            HashAlgorithmName.SHA256,
+            RSASignaturePadding.Pkcs1);
+
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddDnsName("localhost");
+        san.AddIpAddress(IPAddress.Loopback);
+        certificateRequest.CertificateExtensions.Add(san.Build());
+
+        certificateRequest.CertificateExtensions.Add(
+            new X509BasicConstraintsExtension(
+                false, false, 0, true));
+
+        certificateRequest.CertificateExtensions.Add(
+            new X509KeyUsageExtension(
+                X509KeyUsageFlags.DigitalSignature |
+                X509KeyUsageFlags.KeyEncipherment,
+                true));
+
+        certificateRequest.CertificateExtensions.Add(
+            new X509EnhancedKeyUsageExtension(
+                new OidCollection
+                {
+                    new Oid("1.3.6.1.5.5.7.3.1")
+                },
+                false));
+
+        using var generatedCertificate =
+            certificateRequest.CreateSelfSigned(
+                DateTimeOffset.UtcNow.AddMinutes(-5),
+                DateTimeOffset.UtcNow.AddHours(1));
+
+        var pfxPassword = Convert.ToHexString(
+            RandomNumberGenerator.GetBytes(32));
+
+        var pfx = generatedCertificate.Export(
+            X509ContentType.Pfx, pfxPassword);
+
+        using var certificate =
+            X509CertificateLoader.LoadPkcs12(
+                pfx,
+                pfxPassword,
+                X509KeyStorageFlags.UserKeySet |
+                X509KeyStorageFlags.Exportable);
+
+        CryptographicOperations.ZeroMemory(pfx);
+
+        Assert.True(certificate.HasPrivateKey);
+
+        var issuerBuilder = WebApplication.CreateBuilder(
+            new WebApplicationOptions
+            {
+                EnvironmentName = "Production"
+            });
+
+        issuerBuilder.WebHost.ConfigureKestrel(options =>
+            options.Listen(IPAddress.Loopback, 0,
+                listen => listen.UseHttps(certificate)));
+
+        await using var issuerApp = issuerBuilder.Build();
+
+        string issuer = "";
+
+        var publicKey = signingRsa.ExportParameters(false);
+
+        issuerApp.MapGet("/.well-known/openid-configuration",
+            () => Results.Json(new
+            {
+                issuer,
+                jwks_uri = issuer + "/jwks",
+                id_token_signing_alg_values_supported =
+                    new[] { "RS256" }
+            }));
+
+        issuerApp.MapGet("/jwks",
+            () => Results.Json(new
+            {
+                keys = new[]
+                {
+                    new
+                    {
+                        kty = "RSA",
+                        use = "sig",
+                        kid = signingKey.KeyId,
+                        alg = "RS256",
+                        n = Base64UrlEncoder.Encode(
+                            publicKey.Modulus!),
+                        e = Base64UrlEncoder.Encode(
+                            publicKey.Exponent!)
+                    }
+                }
+            }));
+
+        await issuerApp.StartAsync();
+
+        issuer = issuerApp.Services
+            .GetRequiredService<IServer>()
+            .Features.Get<IServerAddressesFeature>()!
+            .Addresses.Single();
+
+        const string audience = "nexusagent-acceptance-api";
+
+        var apiBuilder = WebApplication.CreateBuilder(
+            new WebApplicationOptions
+            {
+                EnvironmentName = "Production"
+            });
+
+        apiBuilder.Configuration.AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["Authentication:Authority"] = issuer,
+                ["Authentication:Audience"] = audience
+            });
+
+        apiBuilder.WebHost.ConfigureKestrel(options =>
+            options.Listen(IPAddress.Loopback, 0,
+                listen => listen.UseHttps(certificate)));
+
+        apiBuilder.Services.AddTrustedAuthentication(
+            apiBuilder.Configuration);
+
+        // Trust only this ephemeral test certificate.
+        // No production authentication options are modified.
+        apiBuilder.Services.Configure<
+            Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>(
+            "Bearer",
+            options =>
+            {
+                options.BackchannelHttpHandler =
+                    new HttpClientHandler
+                    {
+                        UseProxy = false,
+                        ServerCertificateCustomValidationCallback =
+                            (_, presented, _, _) =>
+                                presented is not null &&
+                                presented.GetCertHashString() ==
+                                certificate.GetCertHashString()
+                    };
+            });
+
+        await using var api = apiBuilder.Build();
+
+        api.UseAuthentication();
+        api.UseAuthorization();
+
+        api.MapGet("/caller", (HttpContext context) =>
+                Results.Ok(
+                    TrustedRequestIdentity.FromPrincipal(
+                        context.User)))
+            .RequireAuthorization(
+                TrustedAuthenticationExtensions.CallerPolicy);
+
+        api.MapGet("/approver", () => Results.Ok())
+            .RequireAuthorization(
+                TrustedAuthenticationExtensions.ApproverPolicy);
+
+        api.MapGet("/executor", () => Results.Ok())
+            .RequireAuthorization(
+                TrustedAuthenticationExtensions.AgentPolicy);
+
+        await api.StartAsync();
+
+        var address = api.Services.GetRequiredService<IServer>()
+            .Features.Get<IServerAddressesFeature>()!
+            .Addresses.Single();
+
+        using var client = new HttpClient(
+            new HttpClientHandler
+            {
+                UseProxy = false,
+                ServerCertificateCustomValidationCallback =
+                    (_, presented, _, _) =>
+                        presented is not null &&
+                        presented.GetCertHashString() ==
+                        certificate.GetCertHashString()
+            })
+        {
+            BaseAddress = new Uri(address),
+            Timeout = TimeSpan.FromSeconds(30)
+        };
+
+        string Token(
+            SecurityKey? key = null,
+            string? tokenIssuer = null,
+            string? tokenAudience = null,
+            string? role = null,
+            bool expired = false,
+            bool future = false,
+            bool omitTenant = false,
+            bool omitSubject = false,
+            bool duplicateTenant = false)
+        {
+            var claims = new List<Claim>();
+
+            if (!omitTenant)
+                claims.Add(new Claim("tenant_id", "tenant-a"));
+
+            if (!omitSubject)
+                claims.Add(new Claim("sub", "requester-a"));
+
+            if (duplicateTenant)
+                claims.Add(new Claim("tenant_id", "tenant-b"));
+
+            if (role is not null)
+                claims.Add(new Claim("roles", role));
+
+            var now = DateTime.UtcNow;
+
+            var token = new JwtSecurityToken(
+                tokenIssuer ?? issuer,
+                tokenAudience ?? audience,
+                claims,
+                notBefore: expired
+                    ? now.AddMinutes(-20)
+                    : future
+                        ? now.AddMinutes(10)
+                        : now.AddMinutes(-1),
+                expires: expired
+                    ? now.AddMinutes(-10)
+                    : future
+                        ? now.AddMinutes(20)
+                        : now.AddMinutes(5),
+                signingCredentials: new SigningCredentials(
+                    key ?? signingKey,
+                    SecurityAlgorithms.RsaSha256));
+
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        async Task AssertStatus(
+            string route,
+            string? token,
+            HttpStatusCode expected)
+        {
+            using var request =
+                new HttpRequestMessage(HttpMethod.Get, route);
+
+            if (token is not null)
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+
+            using var response = await client.SendAsync(request);
+
+            Assert.Equal(expected, response.StatusCode);
+        }
+
+        var valid = Token();
+
+        await AssertStatus("/caller", valid, HttpStatusCode.OK);
+
+        await AssertStatus(
+            "/caller", null, HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", "invalid-token", HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(key: foreignKey),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(tokenIssuer: "https://foreign.invalid"),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(tokenAudience: "foreign-api"),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(expired: true),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(future: true),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(omitTenant: true),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(omitSubject: true),
+            HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/caller", Token(duplicateTenant: true),
+            HttpStatusCode.Unauthorized);
+
+        var unsigned = new JwtSecurityTokenHandler().WriteToken(
+            new JwtSecurityToken(
+                issuer,
+                audience,
+                new[]
+                {
+                    new Claim("tenant_id", "tenant-a"),
+                    new Claim("sub", "requester-a")
+                },
+                DateTime.UtcNow.AddMinutes(-1),
+                DateTime.UtcNow.AddMinutes(5)));
+
+        await AssertStatus(
+            "/caller", unsigned, HttpStatusCode.Unauthorized);
+
+        await AssertStatus(
+            "/approver", valid, HttpStatusCode.Forbidden);
+
+        await AssertStatus(
+            "/executor", valid, HttpStatusCode.Forbidden);
+
+        var approver = Token(role: "NexusAgent.Approver");
+        var executor = Token(role: "NexusAgent.AgentExecutor");
+
+        await AssertStatus(
+            "/approver", approver, HttpStatusCode.OK);
+
+        await AssertStatus(
+            "/executor", executor, HttpStatusCode.OK);
+
+        await AssertStatus(
+            "/executor", approver, HttpStatusCode.Forbidden);
+
+        await AssertStatus(
+            "/approver", executor, HttpStatusCode.Forbidden);
+
+        using var identityRequest =
+            new HttpRequestMessage(HttpMethod.Get, "/caller");
+
+        identityRequest.Headers.Authorization =
+            new AuthenticationHeaderValue("Bearer", valid);
+
+        identityRequest.Headers.Add("X-Tenant-Id", "forged-tenant");
+        identityRequest.Headers.Add("X-Requester-Id", "forged-requester");
+
+        using var identityResponse =
+            await client.SendAsync(identityRequest);
+
+        Assert.Equal(HttpStatusCode.OK, identityResponse.StatusCode);
+
+        using var json = System.Text.Json.JsonDocument.Parse(
+            await identityResponse.Content.ReadAsStringAsync());
+
+        Assert.Equal("tenant-a",
+            json.RootElement.GetProperty("tenantId").GetString());
+
+        Assert.Equal("requester-a",
+            json.RootElement.GetProperty("requesterId").GetString());
+    }
+}

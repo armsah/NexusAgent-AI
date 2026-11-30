@@ -862,6 +862,24 @@ endpoint integration remain pending. E10.1 remains OPEN.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.1 - Cryptographic JWT acceptance
+
+HTTPS Kestrel acceptance with an isolated RSA-backed OIDC/JWKS
+provider verifies signed-token authentication, invalid-token
+rejection, independent role policies and trusted identity binding.
+
+The initial TLS negotiation failure was corrected without weakening
+production authentication or test certificate pinning.
+
+Security tests: 21/21 passed.
+Verified distinct test inventory: 986.
+
+Actual application endpoint integration and external identity-provider
+compatibility remain pending.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
