@@ -631,6 +631,20 @@ required before operational cutover.
 - Architecture: docs/architecture/e9-angular-dashboard.md
 - Evidence: docs/architecture/e91-angular-foundation.json
 
+
+### E9.2 - Angular workflow console
+
+- Typed Angular 21 and RxJS workflow API client with runtime response validation.
+- Workflow creation, UUID-based inspection, status monitoring and execution-step inspection.
+- Non-overlapping five-second polling, cancellation on selection changes and terminal-state termination.
+- Local same-origin development proxy bound to loopback.
+- Production frontend build and 23 automated frontend tests passed.
+- Development-only server identity; no browser-supplied tenant or requester authority.
+- Live browser/backend acceptance, polling behavior tests, governed approval endpoints and decision controls remain pending.
+- E9 remains open. Production authentication is assigned to E10.
+- Evidence: `docs/architecture/e92-workflow-console.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

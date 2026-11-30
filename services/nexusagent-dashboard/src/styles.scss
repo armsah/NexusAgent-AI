@@ -1,1 +1,9 @@
-/* You can add global styles to this file, and also import other style files */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f2f5f9;
+  color: #14243a;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+}
+:focus-visible { outline: 3px solid #2678ce; outline-offset: 3px; }
