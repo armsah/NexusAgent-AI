@@ -445,6 +445,17 @@ required before operational cutover.
 - Evidence: `docs/architecture/e738-authoritative-boundary.json`.
 - Cloud expenditure: EUR 0.
 
+### E7.3.8 formal acceptance closure
+
+- All six streaming recovery and reconciliation requirements closed.
+- Durable retention and guarded prospective recovery established.
+- PostgreSQL-authoritative admission and acceptance exclusion verified.
+- Historical records preserved without unauthorized migration.
+- Cumulative distinct tests: 839, plus nine database assertions.
+- Final clean cross-language regression remains required under E7.4.
+- Closure evidence: `docs/architecture/e738-formal-closure.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

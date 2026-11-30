@@ -40,9 +40,9 @@ Cloud expenditure: EUR 0
 | E738-01 | Abrupt Streams process termination during an open transaction | CLOSED |
 | E738-02 | Missing-predecessor age monitoring | CLOSED |
 | E738-03 | Auditable missing-predecessor reconciliation | CLOSED |
-| E738-04 | Persistent state retention and rebuild policy | OPEN |
+| E738-04 | Persistent state retention and rebuild policy | CLOSED |
 | E738-05 | Isolated synthetic acceptance input and output topics | CLOSED |
-| E738-06 | Safe reconciliation of existing synthetic snapshots | OPEN |
+| E738-06 | Safe reconciliation of existing synthetic snapshots | CLOSED |
 
 ## Required closure evidence
 
@@ -98,3 +98,53 @@ E7.4 must not begin before E7.3.8 formally closes.
 E738-01: CLOSED.
 
 Remaining mandatory E7.3.8 gates: E738-02 through E738-06.
+
+## E7.3.8 formal closure
+
+**Status: CLOSED — six of six requirements.**
+
+### E738-04
+
+Mandatory source retention and durable changelog retention,
+independent identity-expiration prohibition, guarded continuation,
+pristine checkpoint preparation and isolated rebuild procedures
+are established.
+
+Acceptance includes 70 successful policy tests, verified isolated
+cross-language rebuilds and live Spring restoration with duplicate
+suppression.
+
+### E738-06
+
+Previously published synthetic and unverified records are preserved.
+Operational admission is explicitly governed by PostgreSQL.
+
+Registered acceptance identities permanently override admission.
+Unknown identities are excluded by default. File-backed operational
+export has been removed. Future operational-generation acceptance
+identities are durably registered before publication.
+
+Dedicated reader and registrar privileges are verified.
+Registry persistence across PostgreSQL restart is verified.
+
+### Scope and limitations
+
+Closure applies to the verified prospective recovery and
+non-destructive reconciliation strategy.
+
+Complete legacy historical reconstruction is not established.
+Historical migration and production cutover remain unauthorized.
+Unverified legacy records and residual topics remain preserved.
+No ownership inference authorizes deletion.
+
+The local single-replica broker does not establish production
+high availability. Database administration remains a trusted
+authority boundary.
+
+### Sequencing
+
+An earlier consolidated regression preceded formal E7.3.8 closure.
+That sequencing deviation is recorded. E7.4 requires a new clean
+regression after this closure.
+
+E7 remains OPEN until E7.4 succeeds and the feature is merged.
