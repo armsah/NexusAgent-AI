@@ -34,13 +34,17 @@
     "productionDeploymentValidationStage":  "E14",
     "productionRecoveryValidationStage":  "E15",
     "acceptanceCleanupPassed":  true,
-    "integrationStatus":  "PENDING_MERGE",
-    "nextStageMergeGateSatisfied":  false,
+    "integrationStatus":  "MERGED",
+    "nextStageMergeGateSatisfied":  true,
     "stagesClosed":  9,
     "totalStages":  16,
     "stageCompletionPercent":  56.25,
     "registerClosed":  22,
     "registerOpen":  19,
     "cloudExpenditureEUR":  0,
-    "verifiedAtUtc":  "2026-11-30T15:07:31.2851465Z"
+    "verifiedAtUtc":  "2026-11-30T15:07:31.2851465Z",
+    "pullRequest":  15,
+    "mergeCommit":  "16cb0398822ce77c12c693730694d6b8a076347f",
+    "mergedAtUtc":  "2026-11-30T15:07:44Z",
+    "ciDisposition":  "NO_CONFIGURED_WORKFLOWS"
 }
