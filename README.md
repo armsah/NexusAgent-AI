@@ -432,6 +432,19 @@ required before operational cutover.
 - Evidence: `docs/architecture/e738-authoritative-registry.json`.
 - Cloud expenditure: EUR 0.
 
+### E7 authoritative admission enforcement
+
+- PostgreSQL is the operational export authority.
+- File-backed operational export removed.
+- Acceptance registration committed before event publication.
+- Separate acceptance registrar and restricted reader.
+- Registrar privilege isolation verified.
+- Four registered acceptance identities; zero operational admissions.
+- Live Spring restoration, exclusion and deduplication verified.
+- Targeted acceptance: 15 passed; zero failures, errors or skips.
+- Evidence: `docs/architecture/e738-authoritative-boundary.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

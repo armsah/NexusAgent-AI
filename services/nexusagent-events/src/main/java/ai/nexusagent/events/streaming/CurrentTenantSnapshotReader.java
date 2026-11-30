@@ -15,7 +15,7 @@ public final class CurrentTenantSnapshotReader {
 
     private CurrentTenantSnapshotReader() {}
 
-    public static Map<String, JsonNode> read(
+    static Map<String, JsonNode> read(
             String bootstrap,
             StreamGeneration generation,
             String sourceTopic) throws Exception {
@@ -126,63 +126,7 @@ public final class CurrentTenantSnapshotReader {
         return Map.copyOf(snapshots);
     }
 
-    public static Map<String, JsonNode> readOperational(
-            String bootstrap,
-            StreamGeneration generation,
-            String sourceTopic,
-            java.nio.file.Path acceptanceRegistry)
-            throws Exception {
-
-        return readOperational(
-                bootstrap,
-                generation,
-                sourceTopic,
-                acceptanceRegistry,
-                java.util.Set.of());
-    }
-
-    public static Map<String, JsonNode> readOperational(
-            String bootstrap,
-            StreamGeneration generation,
-            String sourceTopic,
-            java.nio.file.Path acceptanceRegistry,
-            java.util.Set<String> admittedTenants)
-            throws Exception {
-
-        var excluded = AcceptanceTenantRegistry.read(
-                acceptanceRegistry);
-
-        return OperationalSnapshotAdmission.select(
-                read(bootstrap, generation, sourceTopic),
-                admittedTenants,
-                excluded);
-    }
-
     public static void main(String[] args) throws Exception {
-
-        if (args.length != 4) {
-            throw new IllegalArgumentException(
-                    "Expected bootstrap servers, generation, "
-                    + "acceptance registry and admission registry");
-        }
-
-        var generation = StreamGeneration.resolve(args[1]);
-
-        var snapshots = readOperational(
-                args[0],
-                generation,
-                generation.topics().tenantAnalytics(),
-                java.nio.file.Path.of(args[2]),
-                AcceptanceTenantRegistry.read(
-                        java.nio.file.Path.of(args[3])));
-
-        System.out.println(new ObjectMapper().writeValueAsString(
-                Map.of(
-                        "generation", args[1],
-                        "sourceTopic",
-                        generation.topics().tenantAnalytics(),
-                        "historicalCoverageComplete", false,
-                        "admissionPolicy", "EXPLICIT_ALLOWLIST",
-                        "snapshots", snapshots)));
+        AuthoritativeTenantSnapshotExport.main(args);
     }
 }

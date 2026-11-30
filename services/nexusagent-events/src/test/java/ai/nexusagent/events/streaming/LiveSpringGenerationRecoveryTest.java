@@ -43,15 +43,7 @@ class LiveSpringGenerationRecoveryTest {
         String app = generation.applicationId();
 
         String tenant = "e738-operational-" + UUID.randomUUID();
-        String registryPath = System.getenv(
-                "NEXUS_ACCEPTANCE_TENANT_REGISTRY");
-
-        assertNotNull(registryPath,
-                "Explicit acceptance registry required");
-
-        var registry = Path.of(registryPath);
-
-        AcceptanceTenantRegistry.register(registry, tenant);
+        PostgresAcceptanceRegistrar.register(tenant);
 
         UUID document = UUID.randomUUID();
         UUID event = UUID.randomUUID();
@@ -137,23 +129,24 @@ class LiveSpringGenerationRecoveryTest {
                 assertTrue(exported.containsKey(tenant));
 
                 var operational =
-                        CurrentTenantSnapshotReader.readOperational(
-                                BOOTSTRAP,
-                                generation,
-                                topics.tenantAnalytics(),
-                                registry);
+                        AuthoritativeTenantSnapshotExport.read(
+                                BOOTSTRAP, generation);
 
-                assertTrue(operational.isEmpty());
+                assertFalse(operational.containsKey(tenant));
 
-                var explicitlyAdmitted =
-                        CurrentTenantSnapshotReader.readOperational(
-                                BOOTSTRAP,
-                                generation,
-                                topics.tenantAnalytics(),
-                                registry,
-                                java.util.Set.of(tenant));
+                var classification =
+                        PostgresTenantAdmissionRegistry.readFromEnvironment(
+                                generation);
 
-                assertTrue(explicitlyAdmitted.isEmpty());
+                assertTrue(classification.acceptance().contains(tenant));
+
+                assertTrue(classification.operational()
+                        .containsAll(operational.keySet()));
+
+                assertFalse(OperationalSnapshotAdmission.select(
+                        exported,
+                        java.util.Set.of(tenant),
+                        classification.acceptance()).containsKey(tenant));
 
                 var rawAfterExport =
                         CurrentTenantSnapshotReader.read(
