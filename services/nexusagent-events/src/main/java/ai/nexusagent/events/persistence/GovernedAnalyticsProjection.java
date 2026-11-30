@@ -73,11 +73,37 @@ public final class GovernedAnalyticsProjection {
 
         admission.requireOperational(trustedTenant);
 
-        if (persisted.isEmpty() || !persisted.get().equals(current)) {
+        if (persisted.isEmpty() || !equivalent(persisted.get(), current)) {
             throw new IllegalStateException(
                     "Projection is stale; reconciliation required");
         }
 
+        var confirmed = source.read().get(trustedTenant);
+
+        admission.requireOperational(trustedTenant);
+
+        if (!equivalent(current, confirmed)) {
+            throw new IllegalStateException(
+                    "Source changed during projection read");
+        }
+
         return persisted;
+    }
+
+    static boolean equivalent(JsonNode left, JsonNode right)
+            throws com.fasterxml.jackson.core.JsonProcessingException {
+
+        if (left == null || right == null) {
+            return left == right;
+        }
+
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper()
+                .enable(com.fasterxml.jackson.databind.DeserializationFeature
+                        .USE_BIG_INTEGER_FOR_INTS)
+                .enable(com.fasterxml.jackson.databind.DeserializationFeature
+                        .USE_BIG_DECIMAL_FOR_FLOATS);
+
+        return mapper.readTree(left.toString())
+                .equals(mapper.readTree(right.toString()));
     }
 }

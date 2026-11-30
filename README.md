@@ -543,6 +543,19 @@ required before operational cutover.
 - PostgreSQL remains authoritative; historical completeness is not claimed.
 - Evidence: docs/architecture/e82-e83-governed-persistence.json
 
+
+### E8.3 - Corrected cross-system acceptance
+
+- Initial acceptance exposed two stale-projection comparison errors.
+- JSON numeric representations normalized without coercing strings to numbers.
+- Actual changed values and stale projections remain rejected.
+- All 46 targeted persistence tests passed.
+- Actual operational projections observed: 0.
+- Isolated nonempty reconstruction, replay and independent-writer repair passed.
+- Cumulative distinct tests: 885.
+- Distributed monotonic writes and production cutover are not established.
+- Evidence: docs/architecture/e83-cross-system-acceptance.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

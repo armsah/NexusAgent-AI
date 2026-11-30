@@ -43,6 +43,10 @@ public final class GovernedArtifactService {
 
         admission.requireOperational(trustedTenant);
 
-        return repository.find(trustedTenant, artifactId);
+        var result = repository.find(trustedTenant, artifactId);
+
+        admission.requireOperational(trustedTenant);
+
+        return result;
     }
 }
