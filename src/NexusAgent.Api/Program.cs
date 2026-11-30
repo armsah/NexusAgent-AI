@@ -28,8 +28,33 @@ builder.Services.AddInfrastructure(
     builder.Configuration);
 builder.Services.AddSingleton<DevelopmentRequestIdentity>();
 
-var enableDevelopmentAgents =
+var authenticationConfigured =
+    !string.IsNullOrWhiteSpace(
+        builder.Configuration["Authentication:Authority"]) &&
+    !string.IsNullOrWhiteSpace(
+        builder.Configuration["Authentication:Audience"]);
+
+var allowLocalDevelopment =
     builder.Environment.IsDevelopment() &&
+    !authenticationConfigured;
+
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<ResourceRequestIdentity>(services =>
+{
+    var context = services
+        .GetRequiredService<IHttpContextAccessor>()
+        .HttpContext
+        ?? throw new InvalidOperationException(
+            "Resource identity requires an HTTP request.");
+
+    return ResourceRequestIdentity.Resolve(
+        context,
+        allowLocalDevelopment);
+});
+
+var enableDevelopmentAgents =
+    allowLocalDevelopment &&
     builder.Configuration.GetValue<bool>(
         "Agents:EnableDevelopmentExecution");
 
@@ -43,12 +68,27 @@ if (enableDevelopmentAgents)
 var app = builder.Build();
 
 app.UseAuthentication();
+
+app.Use(async (context, next) =>
+{
+    if (allowLocalDevelopment &&
+        context.Request.Path.StartsWithSegments("/api") &&
+        context.Request.Headers.ContainsKey("Authorization"))
+    {
+        context.Response.StatusCode =
+            StatusCodes.Status401Unauthorized;
+        return;
+    }
+
+    if (context.Request.Path.StartsWithSegments("/api"))
+        context.Response.Headers.CacheControl = "no-store";
+
+    await next(context);
+});
+
 app.UseAuthorization();
 
-if (!string.IsNullOrWhiteSpace(
-        builder.Configuration["Authentication:Authority"]) &&
-    !string.IsNullOrWhiteSpace(
-        builder.Configuration["Authentication:Audience"]))
+if (authenticationConfigured)
 {
 app.MapGet("/api/identity/me",
     (HttpContext context) =>
@@ -69,26 +109,45 @@ app.MapGet("/api/identity/me",
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapDocumentEndpoints();
-    app.MapDocumentSearchEndpoints();
-    app.MapGroundedQuestionEndpoints();
-    if (enableDevelopmentAgents)
-        app.MapMultiAgentEndpoints();
 }
+
+if (authenticationConfigured || allowLocalDevelopment)
+{
+    var resources = app.MapGroup("");
+
+    if (authenticationConfigured)
+    {
+        resources.RequireAuthorization(
+            TrustedAuthenticationExtensions.CallerPolicy);
+    }
+
+    resources.MapDocumentEndpoints();
+    resources.MapDocumentSearchEndpoints();
+    resources.MapGroundedQuestionEndpoints();
+}
+
+if (enableDevelopmentAgents)
+    app.MapMultiAgentEndpoints();
 
 
 app.MapNexusAgentHealthEndpoints();
 
-if (app.Environment.IsDevelopment())
+if (authenticationConfigured || allowLocalDevelopment)
 {
 var workflows = app.MapGroup("/api/workflows");
+
+if (authenticationConfigured)
+{
+    workflows.RequireAuthorization(
+        TrustedAuthenticationExtensions.CallerPolicy);
+}
 
 workflows.MapPost(
     "/",
     async (
         CreateWorkflowRequest request,
         CreateWorkflowHandler handler,
-        DevelopmentRequestIdentity identity,
+        ResourceRequestIdentity identity,
         CancellationToken cancellationToken) =>
     {
         if (string.IsNullOrWhiteSpace(request.Request))
@@ -119,7 +178,7 @@ workflows.MapGet(
     async (
         Guid id,
         GetWorkflowHandler handler,
-        DevelopmentRequestIdentity identity,
+        ResourceRequestIdentity identity,
         CancellationToken cancellationToken) =>
     {
         var workflow = await handler.HandleAsync(
@@ -132,12 +191,14 @@ workflows.MapGet(
             : Results.Ok(workflow);
     });
 
+if (allowLocalDevelopment)
+{
 workflows.MapPost(
     "/{id:guid}/start",
     async (
         Guid id,
         StartWorkflowHandler handler,
-        DevelopmentRequestIdentity identity,
+        ResourceRequestIdentity identity,
         CancellationToken cancellationToken) =>
     {
         try
@@ -165,7 +226,7 @@ workflows.MapPost(
     async (
         Guid id,
         CompleteWorkflowHandler handler,
-        DevelopmentRequestIdentity identity,
+        ResourceRequestIdentity identity,
         CancellationToken cancellationToken) =>
     {
         try
@@ -190,7 +251,9 @@ workflows.MapPost(
 
 
 }
-if (app.Environment.IsDevelopment())
+}
+
+if (allowLocalDevelopment)
 {
     NexusAgent.Api.DashboardApprovalEndpoints.MapDashboardApprovalEndpoints(app);
 }

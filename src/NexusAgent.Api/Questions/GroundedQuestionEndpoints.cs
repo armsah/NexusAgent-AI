@@ -17,7 +17,7 @@ public static class GroundedQuestionEndpoints
             async (
                 GroundedQuestionRequest request,
                 NexusAgentDbContext db,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 IServiceProvider services,
                 CancellationToken cancellationToken) =>
             {

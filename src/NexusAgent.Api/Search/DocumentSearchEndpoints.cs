@@ -18,7 +18,7 @@ public static class DocumentSearchEndpoints
             async (
                 string query,
                 NexusAgentDbContext db,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 IServiceProvider services,
                 CancellationToken cancellationToken) =>
             {

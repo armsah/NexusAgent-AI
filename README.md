@@ -919,6 +919,25 @@ retrieval authorization.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.2 trusted resource authorization foundation
+
+- Configured JWT authentication protects workflow creation and
+  inspection, document operations, search and grounded questions.
+- Tenant and requester identities derive from validated claims.
+- Unconfigured non-development environments remain closed.
+- Invalid bearer credentials cannot fall back to development identity.
+- Manual production workflow transitions remain disabled.
+- Release build and targeted regression: 90 passed, zero failed
+  and zero skipped.
+- Ten protected resource routes exercised against five invalid
+  credential conditions.
+- Six additional permanent identity tests.
+- Verified distinct automated test inventory: 992.
+- Authenticated PostgreSQL resource isolation acceptance remains pending.
+- Production transport-level request-size enforcement remains pending.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

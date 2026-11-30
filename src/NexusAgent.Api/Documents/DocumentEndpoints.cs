@@ -29,7 +29,7 @@ public static class DocumentEndpoints
             async (
                 HttpRequest request,
                 CreateDocumentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 if (!request.HasFormContentType)
@@ -115,7 +115,7 @@ public static class DocumentEndpoints
                     });
                 }
 
-                // Development-only policy:
+                // Server-controlled resource authorization:
                 // The server determines tenant and owner.
                 // Clients cannot grant document access to arbitrary users.
                 var ownerId = identity.RequesterId;
@@ -181,7 +181,7 @@ public static class DocumentEndpoints
                 Guid documentId,
                 [FromBody] DeleteDocumentRequest request,
                 DeleteDocumentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 if (request is null || request.ExpectedVersion < 1)
@@ -233,7 +233,7 @@ public static class DocumentEndpoints
                 Guid documentId,
                 UpdateDocumentRequest request,
                 UpdateDocumentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 if (request is null ||
@@ -301,7 +301,7 @@ public static class DocumentEndpoints
                 Guid documentId,
                 HttpRequest request,
                 UpdateDocumentContentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 if (!request.HasFormContentType)
@@ -454,7 +454,7 @@ public static class DocumentEndpoints
             async (
                 Guid documentId,
                 GetDocumentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 var result = await handler.HandleAsync(
@@ -477,7 +477,7 @@ public static class DocumentEndpoints
             async (
                 Guid documentId,
                 GetDocumentContentHandler handler,
-                DevelopmentRequestIdentity identity,
+                ResourceRequestIdentity identity,
                 CancellationToken cancellationToken) =>
             {
                 var result = await handler.HandleAsync(

@@ -434,6 +434,97 @@ public sealed class E10JwtHttpAcceptanceTests
         await AssertApplicationIdentity(
             Token(duplicateTenant: true), HttpStatusCode.Unauthorized);
 
+        // Every mapped production resource endpoint must authenticate
+        // before executing its handler or accessing PostgreSQL.
+        var resourceId = Guid.NewGuid();
+
+        var protectedRoutes = new (HttpMethod Method, string Path)[]
+        {
+            (HttpMethod.Post, "/api/workflows/"),
+            (HttpMethod.Get, $"/api/workflows/{resourceId}"),
+            (HttpMethod.Post, "/api/documents/"),
+            (HttpMethod.Get, $"/api/documents/{resourceId}"),
+            (HttpMethod.Get, $"/api/documents/{resourceId}/content"),
+            (HttpMethod.Put, $"/api/documents/{resourceId}"),
+            (HttpMethod.Put, $"/api/documents/{resourceId}/content"),
+            (HttpMethod.Delete, $"/api/documents/{resourceId}"),
+            (HttpMethod.Get, "/api/search/documents?query=policy"),
+            (HttpMethod.Post, "/api/questions/answer")
+        };
+
+        foreach (var route in protectedRoutes)
+        {
+            foreach (var token in new string?[]
+            {
+                null,
+                "malformed-token",
+                Token(key: foreignKey),
+                Token(expired: true),
+                Token(omitTenant: true)
+            })
+            {
+                using var request = new HttpRequestMessage(
+                    route.Method, route.Path);
+
+                if (token is not null)
+                    request.Headers.Authorization =
+                        new AuthenticationHeaderValue("Bearer", token);
+
+                request.Headers.Add("X-Tenant-Id", "forged-tenant");
+                request.Headers.Add("X-Requester-Id", "forged-user");
+
+                using var response =
+                    await applicationClient.SendAsync(request);
+
+                Assert.Equal(
+                    HttpStatusCode.Unauthorized,
+                    response.StatusCode);
+            }
+        }
+
+        // Valid credentials reach request validation without requiring
+        // the deliberately unavailable database.
+        using (var request = new HttpRequestMessage(
+            HttpMethod.Post, "/api/workflows/"))
+        {
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", valid);
+
+            request.Content = new StringContent(
+                "{\"request\":\"\"}",
+                System.Text.Encoding.UTF8,
+                "application/json");
+
+            using var response =
+                await applicationClient.SendAsync(request);
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                response.StatusCode);
+        }
+
+        foreach (var path in new[]
+        {
+            $"/api/workflows/{resourceId}/start",
+            $"/api/workflows/{resourceId}/complete",
+            $"/api/workflows/{resourceId}/agents/execute",
+            $"/api/dashboard/approvals/{resourceId}/decision"
+        })
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post, path);
+
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", valid);
+
+            using var response =
+                await applicationClient.SendAsync(request);
+
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                response.StatusCode);
+        }
+
         await AssertStatus("/caller", valid, HttpStatusCode.OK);
 
         await AssertStatus(
