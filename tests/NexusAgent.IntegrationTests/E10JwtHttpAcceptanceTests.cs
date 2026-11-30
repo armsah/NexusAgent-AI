@@ -229,15 +229,17 @@ public sealed class E10JwtHttpAcceptanceTests
             bool future = false,
             bool omitTenant = false,
             bool omitSubject = false,
-            bool duplicateTenant = false)
+            bool duplicateTenant = false,
+            string tenant = "tenant-a",
+            string requester = "requester-a")
         {
             var claims = new List<Claim>();
 
             if (!omitTenant)
-                claims.Add(new Claim("tenant_id", "tenant-a"));
+                claims.Add(new Claim("tenant_id", tenant));
 
             if (!omitSubject)
-                claims.Add(new Claim("sub", "requester-a"));
+                claims.Add(new Claim("sub", requester));
 
             if (duplicateTenant)
                 claims.Add(new Claim("tenant_id", "tenant-b"));
@@ -523,6 +525,213 @@ public sealed class E10JwtHttpAcceptanceTests
             Assert.Equal(
                 HttpStatusCode.NotFound,
                 response.StatusCode);
+        }
+
+        // A separate production application host uses PostgreSQL.
+        // The original unavailable-database authentication tests remain intact.
+        var fixtureTenant = "e102-" + Guid.NewGuid().ToString("N");
+        const string fixtureRequester = "owner";
+        var fixtureRequest = "e102-workflow-" + Guid.NewGuid().ToString("N");
+
+        const string databaseConnection =
+            "Host=127.0.0.1;Port=15432;Database=nexusagent;" +
+            "Username=nexusagent;Password=nexusagent_dev_only";
+
+        var fixtureStorage = Path.Combine(
+            Path.GetTempPath(), fixtureTenant);
+
+        using var databaseFactory = factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting(
+                "ConnectionStrings:NexusAgent", databaseConnection);
+
+            builder.UseSetting(
+                "DocumentStorage:RootPath", fixtureStorage);
+        });
+
+        using var databaseClient = databaseFactory.CreateClient(
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false
+            });
+
+        var ownerToken = Token(
+            tenant: fixtureTenant,
+            requester: fixtureRequester);
+
+        var foreignTenantToken = Token(
+            tenant: fixtureTenant + "-foreign",
+            requester: fixtureRequester);
+
+        var foreignRequesterToken = Token(
+            tenant: fixtureTenant,
+            requester: "foreign-requester");
+
+        async Task<HttpResponseMessage> SendWorkflowRequest(
+            HttpMethod method,
+            string path,
+            string token,
+            string? body = null)
+        {
+            using var request = new HttpRequestMessage(method, path);
+
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", token);
+
+            request.Headers.Add(
+                "X-Tenant-Id", fixtureTenant + "-forged");
+
+            request.Headers.Add(
+                "X-Requester-Id", "forged-requester");
+
+            if (body is not null)
+                request.Content = new StringContent(
+                    body,
+                    System.Text.Encoding.UTF8,
+                    "application/json");
+
+            return await databaseClient.SendAsync(request);
+        }
+
+        await using var database =
+            new Npgsql.NpgsqlConnection(databaseConnection);
+
+        await database.OpenAsync();
+
+        try
+        {
+            using var created = await SendWorkflowRequest(
+                HttpMethod.Post,
+                "/api/workflows/",
+                ownerToken,
+                System.Text.Json.JsonSerializer.Serialize(
+                    new { request = fixtureRequest }));
+
+            Assert.Equal(
+                HttpStatusCode.Created, created.StatusCode);
+
+            using var createdJson =
+                System.Text.Json.JsonDocument.Parse(
+                    await created.Content.ReadAsStringAsync());
+
+            var workflowId = createdJson.RootElement
+                .GetProperty("id").GetGuid();
+
+            Assert.NotEqual(Guid.Empty, workflowId);
+
+            var workflowPath = $"/api/workflows/{workflowId}";
+
+            using var ownerRead = await SendWorkflowRequest(
+                HttpMethod.Get, workflowPath, ownerToken);
+
+            Assert.Equal(HttpStatusCode.OK, ownerRead.StatusCode);
+
+            using var ownerJson =
+                System.Text.Json.JsonDocument.Parse(
+                    await ownerRead.Content.ReadAsStringAsync());
+
+            Assert.Equal(fixtureTenant,
+                ownerJson.RootElement.GetProperty("tenantId").GetString());
+
+            Assert.Equal(fixtureRequester,
+                ownerJson.RootElement.GetProperty("requesterId").GetString());
+
+            Assert.Equal(fixtureRequest,
+                ownerJson.RootElement.GetProperty("request").GetString());
+
+            Assert.True(ownerRead.Headers.CacheControl?.NoStore == true);
+
+            foreach (var rejectedToken in new[]
+            {
+                foreignTenantToken,
+                foreignRequesterToken
+            })
+            {
+                using var denied = await SendWorkflowRequest(
+                    HttpMethod.Get, workflowPath, rejectedToken);
+
+                Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+            }
+
+            // Inspect authoritative persistence independently of HTTP output.
+            await using var persisted = database.CreateCommand();
+
+            persisted.CommandText = """
+                SELECT tenant_id, requester_id, request
+                FROM workflows
+                WHERE id = @id
+                """;
+
+            persisted.Parameters.AddWithValue("id", workflowId);
+
+            await using (var reader = await persisted.ExecuteReaderAsync())
+            {
+                Assert.True(await reader.ReadAsync());
+                Assert.Equal(fixtureTenant, reader.GetString(0));
+                Assert.Equal(fixtureRequester, reader.GetString(1));
+                Assert.Equal(fixtureRequest, reader.GetString(2));
+                Assert.False(await reader.ReadAsync());
+            }
+
+            // Production manual state transitions must remain unavailable.
+            foreach (var suffix in new[] { "/start", "/complete" })
+            {
+                using var denied = await SendWorkflowRequest(
+                    HttpMethod.Post,
+                    workflowPath + suffix,
+                    ownerToken);
+
+                Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+            }
+
+            using var finalRead = await SendWorkflowRequest(
+                HttpMethod.Get, workflowPath, ownerToken);
+
+            Assert.Equal(HttpStatusCode.OK, finalRead.StatusCode);
+
+            using var finalJson =
+                System.Text.Json.JsonDocument.Parse(
+                    await finalRead.Content.ReadAsStringAsync());
+
+            Assert.Equal("Created",
+                finalJson.RootElement.GetProperty("status").GetString());
+        }
+        finally
+        {
+            // Delete only the uniquely identified synthetic workflow.
+            await using var cleanup = database.CreateCommand();
+
+            cleanup.CommandText = """
+                DELETE FROM workflows
+                WHERE tenant_id = @tenant
+                  AND requester_id = @requester
+                  AND request = @request
+                """;
+
+            cleanup.Parameters.AddWithValue("tenant", fixtureTenant);
+            cleanup.Parameters.AddWithValue("requester", fixtureRequester);
+            cleanup.Parameters.AddWithValue("request", fixtureRequest);
+
+            await cleanup.ExecuteNonQueryAsync();
+
+            await using var remaining = database.CreateCommand();
+
+            remaining.CommandText = """
+                SELECT COUNT(*)
+                FROM workflows
+                WHERE tenant_id = @tenant
+                  AND request = @request
+                """;
+
+            remaining.Parameters.AddWithValue("tenant", fixtureTenant);
+            remaining.Parameters.AddWithValue("request", fixtureRequest);
+
+            Assert.Equal(0L,
+                Convert.ToInt64(await remaining.ExecuteScalarAsync()));
+
+            if (Directory.Exists(fixtureStorage))
+                Directory.Delete(fixtureStorage, recursive: true);
         }
 
         await AssertStatus("/caller", valid, HttpStatusCode.OK);

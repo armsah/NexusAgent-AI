@@ -938,6 +938,22 @@ Cloud expenditure: EUR 0.
 - Production transport-level request-size enforcement remains pending.
 - Cloud expenditure: EUR 0.
 
+
+### E10.2 authenticated PostgreSQL workflow isolation
+
+- Actual Production application with real JWT authentication.
+- Authenticated workflow creation and owner retrieval verified.
+- Forged identity headers ignored during persistence.
+- Cross-tenant and cross-requester workflow access rejected.
+- Authoritative PostgreSQL ownership independently verified.
+- Manual production transitions rejected without changing workflow state.
+- Synthetic workflow cleanup verified.
+- Targeted security regression: 27/27 passed.
+- Verified distinct test inventory: 992.
+- Document and retrieval isolation acceptance remains pending.
+- Transport-level request-size enforcement remains pending.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
