@@ -10,11 +10,44 @@ public sealed class DurableMultiAgentCoordinator(
     IWorkflowRepository workflows,
     IAgentAuthorizationPolicy authorization)
 {
-    public async Task<DurableAgentExecution> ExecuteAsync(
+    public Task<DurableAgentExecution> ExecuteAsync(
+        AgentRequest request,
+        WorkflowAccess caller,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default) =>
+        ExecuteCoreAsync(
+            request, caller, timeout, false, false, cancellationToken);
+
+    public Task<DurableAgentExecution> ExecuteAuthenticatedAsync(
+        AgentRequest request,
+        WorkflowAccess caller,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default) =>
+        ExecuteCoreAsync(
+            request, caller, timeout, true, false, cancellationToken);
+
+    public Task<DurableAgentExecution> ResumeAsync(
         AgentRequest request,
         WorkflowAccess caller,
         TimeSpan timeout,
         CancellationToken cancellationToken = default)
+    {
+        if (store is not IAgentExecutionRecoveryStore)
+            throw new UnauthorizedAccessException(
+                "Recovery-specific persistence is required.");
+
+        return ExecuteCoreAsync(
+            request, caller, timeout,
+            false, true, cancellationToken);
+    }
+
+    private async Task<DurableAgentExecution> ExecuteCoreAsync(
+        AgentRequest request,
+        WorkflowAccess caller,
+        TimeSpan timeout,
+        bool authenticatedAdmission,
+        bool recoveryOnly,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(caller);
@@ -55,12 +88,41 @@ public sealed class DurableMultiAgentCoordinator(
                 throw new UnauthorizedAccessException();
         }
 
-        var state = await store.CreateOrGetAsync(
-            request.ExecutionId,
-            request.WorkflowId,
-            caller,
-            timeout,
-            cancellationToken);
+        DurableAgentExecution state;
+
+        if (recoveryOnly)
+        {
+            if (store is not IAgentExecutionRecoveryStore recovery)
+                throw new UnauthorizedAccessException();
+
+            state = await recovery.OpenRecoveryAsync(
+                request, caller, cancellationToken)
+                ?? throw new UnauthorizedAccessException(
+                    "Recovery authorization denied.");
+        }
+        else if (authenticatedAdmission)
+        {
+            if (store is not IAuthenticatedAgentExecutionAdmission admission)
+                throw new InvalidOperationException(
+                    "Authenticated execution admission is unavailable.");
+
+            state = await admission.AdmitAuthenticatedAsync(
+                request.ExecutionId,
+                request.WorkflowId,
+                caller,
+                request.Input,
+                timeout,
+                cancellationToken);
+        }
+        else
+        {
+            state = await store.CreateOrGetAsync(
+                request.ExecutionId,
+                request.WorkflowId,
+                caller,
+                timeout,
+                cancellationToken);
+        }
 
         while (state.Status is "Pending" or "Running")
         {
@@ -189,7 +251,7 @@ public sealed class DurableMultiAgentCoordinator(
             state = await ReloadAsync();
         }
 
-        if (state.Status == "Completed")
+        if (state.Status == "Completed" && !recoveryOnly)
         {
             var memory = await store.ReadMemoryAsync(
                 state.ExecutionId, caller, cancellationToken);

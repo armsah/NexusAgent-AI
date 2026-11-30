@@ -243,6 +243,58 @@ namespace NexusAgent.Infrastructure.Persistence.Migrations
                     b.ToTable("workflow_steps", (string)null);
                 });
 
+            modelBuilder.Entity("NexusAgent.Infrastructure.Authorization.AgentExecutionAuthorizationGrant", b =>
+                {
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AuthorizedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InputDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("RequesterId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("WorkflowId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ExecutionId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("TenantId", "RequesterId", "WorkflowId");
+
+                    b.ToTable("agent_execution_authorization_grants", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_agent_grant_digest", "\"InputDigest\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_agent_grant_expiration", "\"ExpiresAt\" > \"AuthorizedAt\"");
+
+                            t.HasCheckConstraint("ck_agent_grant_identity", "length(trim(\"TenantId\")) > 0 AND length(trim(\"RequesterId\")) > 0");
+
+                            t.HasCheckConstraint("ck_agent_grant_scope", "\"Scope\" = 'agent-plan:resume'");
+                        });
+                });
+
             modelBuilder.Entity("NexusAgent.Infrastructure.Persistence.Agents.AgentApprovalState", b =>
                 {
                     b.Property<Guid>("Id")
@@ -664,6 +716,15 @@ namespace NexusAgent.Infrastructure.Persistence.Migrations
                     b.HasOne("NexusAgent.Domain.Workflows.Workflow", null)
                         .WithMany("Steps")
                         .HasForeignKey("WorkflowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NexusAgent.Infrastructure.Authorization.AgentExecutionAuthorizationGrant", b =>
+                {
+                    b.HasOne("NexusAgent.Infrastructure.Persistence.Agents.AgentExecutionState", null)
+                        .WithOne()
+                        .HasForeignKey("NexusAgent.Infrastructure.Authorization.AgentExecutionAuthorizationGrant", "ExecutionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

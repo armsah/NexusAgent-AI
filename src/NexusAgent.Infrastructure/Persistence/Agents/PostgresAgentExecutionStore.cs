@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using NexusAgent.Infrastructure.Authorization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NexusAgent.Application.Agents;
@@ -7,7 +8,9 @@ using NexusAgent.Application.Workflows;
 namespace NexusAgent.Infrastructure.Persistence.Agents;
 
 public sealed class PostgresAgentExecutionStore(
-    NexusAgentDbContext db) : IDurableAgentExecutionStore
+    NexusAgentDbContext db) :
+    IDurableAgentExecutionStore,
+    IAuthenticatedAgentExecutionAdmission
 {
     private IQueryable<AgentExecutionState> Owned(WorkflowAccess caller) =>
         db.AgentExecutions.Where(x =>
@@ -22,14 +25,43 @@ public sealed class PostgresAgentExecutionStore(
         new(x.Id, x.WorkflowId, x.Status, x.NextStage,
             x.AttemptCount, x.DeadlineAt, x.FinalAnswer, x.FailureCode);
 
-    public async Task<DurableAgentExecution> CreateOrGetAsync(
+    public Task<DurableAgentExecution> CreateOrGetAsync(
         Guid executionId, Guid workflowId, WorkflowAccess caller,
-        TimeSpan timeout, CancellationToken cancellationToken)
+        TimeSpan timeout, CancellationToken cancellationToken) =>
+        CreateOrGetCoreAsync(
+            executionId, workflowId, caller,
+            timeout, null, cancellationToken);
+
+    public Task<DurableAgentExecution> AdmitAuthenticatedAsync(
+        Guid executionId,
+        Guid workflowId,
+        WorkflowAccess caller,
+        string authorizedInput,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(authorizedInput);
+
+        return CreateOrGetCoreAsync(
+            executionId, workflowId, caller,
+            timeout, authorizedInput, cancellationToken);
+    }
+
+    private async Task<DurableAgentExecution> CreateOrGetCoreAsync(
+        Guid executionId,
+        Guid workflowId,
+        WorkflowAccess caller,
+        TimeSpan timeout,
+        string? authorizedInput,
+        CancellationToken cancellationToken)
     {
         BoundedAgentPlan.ValidateTimeout(timeout);
 
         if (executionId == Guid.Empty || workflowId == Guid.Empty)
             throw new ArgumentException("Execution and workflow IDs are required.");
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(cancellationToken);
 
         var workflow = await db.Workflows.AsNoTracking()
             .SingleOrDefaultAsync(w => w.Id == workflowId, cancellationToken);
@@ -41,13 +73,27 @@ public sealed class PostgresAgentExecutionStore(
             workflow.Request.Length > 2000)
             throw new ArgumentException("Invalid workflow request.");
 
+        if (authorizedInput is not null &&
+            !string.Equals(
+                workflow.Request,
+                authorizedInput,
+                StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException(
+                "Authorized workflow input mismatch.");
+        }
+
         var digest = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(workflow.Request)));
 
-        var now = DateTimeOffset.UtcNow;
+        var now = (await db.Database
+            .SqlQueryRaw<DateTimeOffset>(
+                """SELECT clock_timestamp() AS "Value" """)
+            .ToListAsync(cancellationToken)).Single();
+
         var deadline = now.Add(timeout);
 
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
+        var inserted = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO agent_executions
             ("Id","WorkflowId","TenantId","RequesterId","RequestDigest",
              "Status","PlanVersion","NextStage","AttemptCount",
@@ -68,6 +114,31 @@ public sealed class PostgresAgentExecutionStore(
             state.PlanVersion != BoundedAgentPlan.Version)
             throw new UnauthorizedAccessException("Execution binding mismatch.");
 
+        if (authorizedInput is not null && inserted == 1)
+        {
+            var grant = AgentExecutionAuthorizationGrantFactory.Create(
+                executionId,
+                workflowId,
+                caller.TenantId,
+                caller.RequesterId,
+                authorizedInput,
+                now,
+                deadline);
+
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO agent_execution_authorization_grants
+                ("ExecutionId","WorkflowId","TenantId","RequesterId",
+                 "Scope","InputDigest","AuthorizedAt","ExpiresAt")
+                VALUES
+                ({grant.ExecutionId},{grant.WorkflowId},
+                 {grant.TenantId},{grant.RequesterId},
+                 {grant.Scope},{grant.InputDigest},
+                 {grant.AuthorizedAt},{grant.ExpiresAt})
+                """, cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
         return Snapshot(state);
     }
 
@@ -81,8 +152,23 @@ public sealed class PostgresAgentExecutionStore(
         return state is null ? null : Snapshot(state);
     }
 
-    public async Task<AgentExecutionLease?> TryClaimAsync(
+    public Task<AgentExecutionLease?> TryClaimAsync(
         Guid executionId, WorkflowAccess caller,
+        CancellationToken cancellationToken) =>
+        TryClaimCoreAsync(
+            executionId, caller, false, cancellationToken);
+
+    internal Task<AgentExecutionLease?> TryClaimRecoveryAsync(
+        Guid executionId,
+        WorkflowAccess caller,
+        CancellationToken cancellationToken) =>
+        TryClaimCoreAsync(
+            executionId, caller, true, cancellationToken);
+
+    private async Task<AgentExecutionLease?> TryClaimCoreAsync(
+        Guid executionId,
+        WorkflowAccess caller,
+        bool requireRecoveryGrant,
         CancellationToken cancellationToken)
     {
         await using var transaction =
@@ -100,6 +186,21 @@ public sealed class PostgresAgentExecutionStore(
             .SqlQueryRaw<DateTimeOffset>(
                 """SELECT clock_timestamp() AS "Value" """)
             .ToListAsync(cancellationToken)).Single();
+        if (requireRecoveryGrant &&
+            !await HasValidRecoveryGrantAsync(
+                executionId, caller, now, cancellationToken))
+        {
+            return null;
+        }
+
+        if (requireRecoveryGrant)
+        {
+            now = (await db.Database
+                .SqlQueryRaw<DateTimeOffset>(
+                    """SELECT clock_timestamp() AS "Value" """)
+                .ToListAsync(cancellationToken)).Single();
+        }
+
         var token = Guid.NewGuid();
 
         var query = Owned(caller).Where(x =>
@@ -150,6 +251,181 @@ public sealed class PostgresAgentExecutionStore(
             state.LeaseExpiresAt!.Value, state.DeadlineAt);
     }
 
+    private async Task<bool> HasValidRecoveryGrantAsync(
+        Guid executionId,
+        WorkflowAccess caller,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var execution = await Owned(caller)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == executionId,
+                cancellationToken);
+
+        if (execution is null ||
+            execution.Status is not ("Pending" or "Running") ||
+            execution.PlanVersion != BoundedAgentPlan.Version)
+        {
+            return false;
+        }
+
+        // Lock the grant for the duration of the claim transaction.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT "ExecutionId"
+            FROM agent_execution_authorization_grants
+            WHERE "ExecutionId" = {executionId}
+            FOR SHARE
+            """, cancellationToken);
+
+        var grant = await db
+            .Set<AgentExecutionAuthorizationGrant>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.ExecutionId == executionId,
+                cancellationToken);
+
+        var workflow = await db.Workflows
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                x => x.Id == execution.WorkflowId,
+                cancellationToken);
+
+        if (workflow is null ||
+            !caller.CanAccess(workflow))
+        {
+            return false;
+        }
+
+        var digest = Convert.ToHexString(
+            SHA256.HashData(
+                Encoding.UTF8.GetBytes(workflow.Request)));
+
+        if (!string.Equals(
+                execution.RequestDigest,
+                digest,
+                StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // Refresh database time after potentially blocking reads.
+        var checkedAt = (await db.Database
+            .SqlQueryRaw<DateTimeOffset>(
+                """SELECT clock_timestamp() AS "Value" """)
+            .ToListAsync(cancellationToken)).Single();
+
+        return AgentExecutionAuthorizationValidator.IsAuthorized(
+            grant,
+            execution.Id,
+            execution.WorkflowId,
+            caller.TenantId,
+            caller.RequesterId,
+            workflow.Request,
+            execution.DeadlineAt,
+            checkedAt);
+    }
+
+    public async Task<int> FinalizeExpiredAuthenticatedExecutionsAsync(
+        CancellationToken cancellationToken)
+    {
+        return await db.Database.ExecuteSqlRawAsync(
+            """
+            UPDATE agent_executions AS e
+            SET
+                "Status" = 'Failed',
+                "FailureCode" = 'ExecutionBudgetExhausted',
+                "LeaseToken" = NULL,
+                "LeaseExpiresAt" = NULL,
+                "UpdatedAt" = clock_timestamp()
+            WHERE e."Status" IN ('Pending', 'Running')
+              AND e."DeadlineAt" <= clock_timestamp()
+              AND EXISTS (
+                  SELECT 1
+                  FROM agent_execution_authorization_grants AS g
+                  WHERE g."ExecutionId" = e."Id"
+                    AND g."WorkflowId" = e."WorkflowId"
+                    AND g."TenantId" = e."TenantId"
+                    AND g."RequesterId" = e."RequesterId"
+                    AND g."Scope" = 'agent-plan:resume'
+                    AND g."ExpiresAt" = e."DeadlineAt"
+              )
+            """,
+            cancellationToken);
+    }
+
+    internal async Task<IReadOnlyList<AgentExecutionRecoveryCandidate>>
+        DiscoverRecoveryCandidatesAsync(
+            CancellationToken cancellationToken)
+    {
+        var now = (await db.Database
+            .SqlQueryRaw<DateTimeOffset>(
+                """SELECT clock_timestamp() AS "Value" """)
+            .ToListAsync(cancellationToken)).Single();
+
+        var candidates = await (
+            from execution in db.AgentExecutions.AsNoTracking()
+            join grant in db.Set<AgentExecutionAuthorizationGrant>()
+                .AsNoTracking()
+                on execution.Id equals grant.ExecutionId
+            join workflow in db.Workflows.AsNoTracking()
+                on execution.WorkflowId equals workflow.Id
+            where
+                grant.Scope ==
+                    AgentExecutionAuthorizationGrant.RecoveryScope &&
+                grant.AuthorizedAt <= now &&
+                grant.ExpiresAt > now &&
+                grant.ExpiresAt == execution.DeadlineAt &&
+                grant.WorkflowId == execution.WorkflowId &&
+                grant.TenantId == execution.TenantId &&
+                grant.RequesterId == execution.RequesterId &&
+                workflow.TenantId == execution.TenantId &&
+                workflow.RequesterId == execution.RequesterId &&
+                execution.PlanVersion == BoundedAgentPlan.Version &&
+                execution.DeadlineAt > now &&
+                execution.NextStage < BoundedAgentPlan.StageCount &&
+                execution.AttemptCount <
+                    BoundedAgentPlan.MaxAttemptsPerStage &&
+                (execution.Status == "Pending" ||
+                 (execution.Status == "Running" &&
+                  execution.LeaseExpiresAt <= now))
+            orderby execution.CreatedAt, execution.Id
+            select new
+            {
+                Execution = execution,
+                Grant = grant,
+                Input = workflow.Request
+            })
+            .Take(32)
+            .ToListAsync(cancellationToken);
+
+        return candidates
+            .Where(x =>
+                AgentExecutionAuthorizationValidator.IsAuthorized(
+                    x.Grant,
+                    x.Execution.Id,
+                    x.Execution.WorkflowId,
+                    x.Execution.TenantId,
+                    x.Execution.RequesterId,
+                    x.Input,
+                    x.Execution.DeadlineAt,
+                    now) &&
+                string.Equals(
+                    x.Execution.RequestDigest,
+                    Convert.ToHexString(
+                        SHA256.HashData(
+                            Encoding.UTF8.GetBytes(x.Input))),
+                    StringComparison.Ordinal))
+            .Select(x => new AgentExecutionRecoveryCandidate(
+                x.Execution.Id,
+                x.Execution.WorkflowId,
+                x.Execution.TenantId,
+                x.Execution.RequesterId,
+                x.Grant.InputDigest,
+                x.Execution.DeadlineAt))
+            .ToArray();
+    }
+
     public async Task<IReadOnlyList<AgentMemoryCheckpoint>> ReadMemoryAsync(
         Guid executionId, WorkflowAccess caller,
         CancellationToken cancellationToken)
@@ -190,9 +466,22 @@ public sealed class PostgresAgentExecutionStore(
         return now < expiresAt && now < deadlineAt;
     }
 
-    public async Task<bool> CheckpointAsync(
+    public Task<bool> CheckpointAsync(
         AgentExecutionLease lease, WorkflowAccess caller,
-        AgentResult result, CancellationToken cancellationToken)
+        AgentResult result, CancellationToken cancellationToken) =>
+        CheckpointCoreAsync(
+            lease, caller, result, false, cancellationToken);
+
+    internal Task<bool> CheckpointRecoveryAsync(
+        AgentExecutionLease lease, WorkflowAccess caller,
+        AgentResult result, CancellationToken cancellationToken) =>
+        CheckpointCoreAsync(
+            lease, caller, result, true, cancellationToken);
+
+    private async Task<bool> CheckpointCoreAsync(
+        AgentExecutionLease lease, WorkflowAccess caller,
+        AgentResult result, bool requireRecoveryGrant,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(result);
 
@@ -221,6 +510,16 @@ public sealed class PostgresAgentExecutionStore(
               AND "RequesterId" = {caller.RequesterId}
             FOR UPDATE
             """, cancellationToken);
+
+        if (requireRecoveryGrant &&
+            !await HasValidRecoveryGrantAsync(
+                lease.ExecutionId,
+                caller,
+                DateTimeOffset.UtcNow,
+                cancellationToken))
+        {
+            return false;
+        }
 
         var persistedLease = await Fenced(lease, caller)
             .AsNoTracking()
@@ -278,8 +577,21 @@ public sealed class PostgresAgentExecutionStore(
         return true;
     }
 
-    public async Task<bool> ReleaseForRetryAsync(
+    public Task<bool> ReleaseForRetryAsync(
         AgentExecutionLease lease, WorkflowAccess caller,
+        CancellationToken cancellationToken) =>
+        ReleaseForRetryCoreAsync(
+            lease, caller, false, cancellationToken);
+
+    internal Task<bool> ReleaseRecoveryForRetryAsync(
+        AgentExecutionLease lease, WorkflowAccess caller,
+        CancellationToken cancellationToken) =>
+        ReleaseForRetryCoreAsync(
+            lease, caller, true, cancellationToken);
+
+    private async Task<bool> ReleaseForRetryCoreAsync(
+        AgentExecutionLease lease, WorkflowAccess caller,
+        bool requireRecoveryGrant,
         CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
@@ -296,6 +608,16 @@ public sealed class PostgresAgentExecutionStore(
               AND "RequesterId" = {caller.RequesterId}
             FOR UPDATE
             """, cancellationToken);
+
+        if (requireRecoveryGrant &&
+            !await HasValidRecoveryGrantAsync(
+                lease.ExecutionId,
+                caller,
+                DateTimeOffset.UtcNow,
+                cancellationToken))
+        {
+            return false;
+        }
 
         var persistedLease = await Fenced(lease, caller)
             .AsNoTracking()

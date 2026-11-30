@@ -1130,6 +1130,48 @@ E10.3 remains open pending those acceptance requirements.
 
 Cloud expenditure: EUR 0.
 
+### E10.3 - Durable authenticated agent recovery
+
+Authenticated execution admission atomically persists an execution-bound
+authorization grant. Recovery validates tenant, requester, workflow,
+input digest, scope and deadline before claiming or updating execution
+state. Historical executions receive no automatic grants, and retries
+cannot extend authorization.
+
+The autonomous worker is explicitly enabled through
+Agents__EnableAuthenticatedRecovery=true. Recovery does not fabricate
+an HTTP principal or relax trusted HTTP authorization.
+
+Local acceptance verifies concurrent admission, atomic rollback,
+grant revocation, lease fencing, expiration finalization and autonomous
+checkpoint progression through the actual worker executable.
+
+Fresh PostgreSQL databases require pgvector provisioning before
+applying the EF Core migration chain:
+
+    CREATE EXTENSION IF NOT EXISTS vector;
+
+The provisioned migration chain and selected schema inventories
+were verified against the existing local database.
+
+Acceptance results:
+
+- Dedicated recovery tests: 32.
+- Original worker and persistence acceptance: 49/49.
+- Combined security and recovery regression: 97/97.
+- Repeated isolated JWT acceptance: 3/3.
+- Dedicated Kestrel transport acceptance: 12/12.
+- Cumulative distinct project test inventory: 1,050.
+
+An earlier chunked-request transport connection reset was not
+reproduced during subsequent acceptance runs. Its root cause remains
+unconfirmed. Request-size limits and HTTP 413 assertions were preserved.
+
+Evidence: docs/architecture/e103-durable-recovery-acceptance.json.
+
+Authenticated live inference and successful grounded-answer completion
+remain outstanding. E10.3 and E10 remain open.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

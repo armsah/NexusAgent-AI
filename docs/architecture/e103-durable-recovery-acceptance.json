@@ -1,0 +1,116 @@
+{
+    "stage":  "E10.3.4",
+    "status":  "LOCAL_DURABLE_RECOVERY_ACCEPTANCE_PASSED",
+    "recordedAtUtc":  "2026-11-30T21:58:06.6093133+00:00",
+    "baselineCommit":  "06f7e5508ff8f3d939aa64850e728536d7a19de5",
+    "branch":  "feat/e10-production-api-security",
+    "warningFreeCompilationPreviouslyVerified":  true,
+    "atomicAdmissionVerified":  true,
+    "atomicRollbackVerified":  true,
+    "concurrentAdmissionVerified":  true,
+    "grantRenewalPrevented":  true,
+    "historicalGrantBackfill":  false,
+    "restrictedRecoveryClaimsVerified":  true,
+    "grantRevocationVerified":  true,
+    "concurrentRevocationVerified":  true,
+    "staleCheckpointRejectionVerified":  true,
+    "expiredExecutionFinalizationVerified":  true,
+    "actualWorkerProcessVerified":  true,
+    "recoveryWithoutHttpContextVerified":  true,
+    "checkpointProgressionVerified":  true,
+    "deterministicInvocationIdentityVerified":  true,
+    "persistentWorkerActivationPerformed":  false,
+    "freshDatabaseMigrationPassed":  true,
+    "freshDatabaseRequiresPgvectorProvisioning":  true,
+    "pgvectorVersion":  "0.8.7",
+    "migrationHistoryParity":  true,
+    "tableInventoryParity":  true,
+    "columnInventoryParity":  true,
+    "grantConstraintParity":  true,
+    "grantIndexParity":  true,
+    "extensionParity":  true,
+    "fullSchemaEquivalenceEstablished":  false,
+    "temporaryDatabasesRemaining":  0,
+    "temporaryTriggersRemaining":  0,
+    "temporaryFunctionsRemaining":  0,
+    "existingMigrationHistoryUnchanged":  true,
+    "dedicatedRecoveryTests":  32,
+    "originalWorkerRegressionPreviouslyPassed":  49,
+    "regressionTotal":  97,
+    "regressionPassed":  97,
+    "regressionFailed":  0,
+    "regressionSkipped":  0,
+    "isolatedJwtRunsPassed":  3,
+    "dedicatedKestrelTestsPassed":  12,
+    "earlierTransportFailureObserved":  true,
+    "earlierTransportFailureCount":  1,
+    "earlierTransportFailureTest":  "NexusAgent.IntegrationTests.E10JwtHttpAcceptanceTests.SignedTokensEnforceIdentityAndRolePolicies",
+    "transportFailureReproducedOnRerun":  false,
+    "transportFailureRootCauseEstablished":  false,
+    "transportFailureDefinitivelyFixed":  false,
+    "requestSizePolicyChangedDuringRerun":  false,
+    "cumulativeDistinctTestInventory":  1050,
+    "additionalDistinctTestsSinceWorkerAcceptance":  0,
+    "authenticatedJwtRegressionPassed":  true,
+    "trustedExecutorPolicyRegressionPassed":  true,
+    "authenticatedLiveInferenceVerified":  false,
+    "groundedAnswerCompletionVerified":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0,
+    "evidenceValidationMethod":  "DIRECT_TRX_XML",
+    "testReportHashes":  [
+                             {
+                                 "file":  "combined-regression\\acceptance_net10.0_20261130235459.trx",
+                                 "sha256":  "779C118E4A0FE02EB50F7BE9517E216D76A79C4DA3F55E5F75A16B7DE765F8BE"
+                             },
+                             {
+                                 "file":  "combined-regression\\acceptance_net10.0_20261130235500.trx",
+                                 "sha256":  "5C8411C89B1124364801ADB2E4C0690F79F7F1486EF240C97269C3279033BCAB"
+                             },
+                             {
+                                 "file":  "combined-regression\\acceptance_net10.0_20261130235530.trx",
+                                 "sha256":  "0EE9092F8F2EB81ACB989D6DD9E1323FD249416566BF68109B2E314ED66EB4F9"
+                             },
+                             {
+                                 "file":  "jwt-run-1\\acceptance_net10.0_20261130235432.trx",
+                                 "sha256":  "65437404DAA0AA67A5142924A728AB91798F8564CE60363ACE05357E306D12BD"
+                             },
+                             {
+                                 "file":  "jwt-run-2\\acceptance_net10.0_20261130235442.trx",
+                                 "sha256":  "086D8607313B6E2694152E83BC14088AC7606483511974D7F6A53C54F396A235"
+                             },
+                             {
+                                 "file":  "jwt-run-3\\acceptance_net10.0_20261130235452.trx",
+                                 "sha256":  "39A7794A5F19C9D2BBE7B6496277AA5A09AEFEF5FB2C3D7CEB57124DE64EEE5A"
+                             },
+                             {
+                                 "file":  "kestrel-transport\\acceptance_net10.0_20261130235456.trx",
+                                 "sha256":  "597E1E8CF9250451270045482A8638498834CC4F3CAF581782B37F3D332F2741"
+                             }
+                         ],
+    "earlierRegressionReportHashes":  [
+                                          {
+                                              "file":  "e103-regression_net10.0_20261130235243.trx",
+                                              "sha256":  "8AC891C8976633D2E8B12B0B13F9F1C7C95286A971FF1B9A5D9092A9416E4E87"
+                                          },
+                                          {
+                                              "file":  "e103-regression_net10.0_20261130235244.trx",
+                                              "sha256":  "9B7EEC0F0D6C956A6F10E9FFFDCC3E80A78967020DFD83E3A2B3D789D38E39B9"
+                                          },
+                                          {
+                                              "file":  "e103-regression_net10.0_20261130235314.trx",
+                                              "sha256":  "E214A3F94BD4639EACD705323DE7E50B5AC9E277CA21A9E2A4D7EA20861AD710"
+                                          }
+                                      ],
+    "migrationSqlSha256":  "EEB8A2DBF8C30C2562F097EA85398B98D2B2B3A9A6EC9E20ECB2454DA2D8AF9A",
+    "limitations":  [
+                        "Fresh databases require explicit pgvector provisioning.",
+                        "Selected schema parity is not full schema equivalence.",
+                        "An earlier JWT transport failure was not reproduced.",
+                        "The transport failure root cause remains unconfirmed.",
+                        "Worker acceptance proves autonomous checkpoint progression.",
+                        "Authenticated live inference remains outstanding.",
+                        "Successful grounded-answer completion remains outstanding.",
+                        "Continuous external identity-provider revocation is not established."
+                    ]
+}

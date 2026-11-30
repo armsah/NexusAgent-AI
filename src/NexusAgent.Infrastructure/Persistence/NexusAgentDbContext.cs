@@ -42,6 +42,9 @@ public sealed class NexusAgentDbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(
+            new NexusAgent.Infrastructure.Authorization.AgentExecutionAuthorizationGrantConfiguration());
+
         modelBuilder.ApplyConfigurationsFromAssembly(
             typeof(NexusAgentDbContext).Assembly);
     }

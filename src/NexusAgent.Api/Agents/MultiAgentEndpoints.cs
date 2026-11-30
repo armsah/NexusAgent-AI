@@ -56,9 +56,13 @@ public static class MultiAgentEndpoints
 
                 try
                 {
-                    var state = await coordinator.ExecuteAsync(
-                        request, caller, TimeSpan.FromMinutes(5),
-                        cancellationToken);
+                    var state = trustedAuthentication
+                        ? await coordinator.ExecuteAuthenticatedAsync(
+                            request, caller, TimeSpan.FromMinutes(5),
+                            cancellationToken)
+                        : await coordinator.ExecuteAsync(
+                            request, caller, TimeSpan.FromMinutes(5),
+                            cancellationToken);
 
                     if (state.Status is "Pending" or "Running" ||
                         (state.Status == "Completed" &&
