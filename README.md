@@ -556,6 +556,19 @@ required before operational cutover.
 - Distributed monotonic writes and production cutover are not established.
 - Evidence: docs/architecture/e83-cross-system-acceptance.json
 
+
+### E8.3 - Projection concurrency acceptance
+
+- Optimistic revision-based compare-and-set protection.
+- Concurrent insertion conflicts require reconciliation retry.
+- Stale observed revisions cannot overwrite a newer committed revision.
+- Independent MongoDB client conflict acceptance passed.
+- Projection identity and revision advancement verified.
+- 48 targeted persistence tests passed; cumulative distinct tests: 887.
+- Revision control does not establish Kafka source-offset monotonicity.
+- Distributed atomicity and nonempty operational acceptance remain unverified.
+- Evidence: docs/architecture/e83-projection-concurrency.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

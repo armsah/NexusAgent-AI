@@ -1,0 +1,23 @@
+{
+    "stage":  "E8.3",
+    "status":  "CONCURRENCY_ACCEPTANCE_PASSED",
+    "baselineCommit":  "faa12cde3f3a950dc48095b807d8a4848bd9ce45",
+    "targetedTestsPassed":  48,
+    "newDistinctTests":  2,
+    "cumulativeDistinctTests":  887,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0,
+    "optimisticRevisionControl":  true,
+    "staleObservedRevisionRejected":  true,
+    "independentClientConflictVerified":  true,
+    "projectionIdentityPreserved":  true,
+    "acceptanceCleanupPassed":  true,
+    "sourceOffsetMonotonicityEstablished":  false,
+    "distributedAtomicityEstablished":  false,
+    "actualNonemptyOperationalAcceptance":  false,
+    "fullRegressionPending":  true,
+    "cloudExpenditureEUR":  0,
+    "logSha256":  "8EB7E1DB50959E29D8C39891C9F311646685D4C7A15A5C5F640527EDB0B52CD7",
+    "verifiedAtUtc":  "2026-11-30T14:44:18.7139554Z"
+}

@@ -45,10 +45,65 @@ final class MongoTenantAnalyticsRepository {
                 .append("payload", payload.payload())
                 .append("payloadSha256", payload.payloadSha256());
 
-        collection.replaceOne(
-                and(eq("tenantId", tenant), eq("generation", "v2")),
-                document,
-                new ReplaceOptions().upsert(true));
+        var identity = and(
+                eq("tenantId", tenant),
+                eq("generation", "v2"));
+
+        var existing = collection.find(identity).first();
+
+        if (existing == null) {
+            document.append("revision", 1L);
+
+            try {
+                collection.insertOne(document);
+            } catch (com.mongodb.MongoWriteException ex) {
+                if (ex.getError().getCode() != 11000) {
+                    throw ex;
+                }
+
+                throw new java.util.ConcurrentModificationException(
+                        "Concurrent projection insertion; retry reconciliation");
+            }
+
+            return;
+        }
+
+        replaceObserved(tenant, document, existing);
+    }
+
+    void replaceObserved(
+            String tenant, Document replacement, Document observed) {
+
+        var revision = observed.get("revision");
+
+        long nextRevision;
+
+        if (revision == null) {
+            nextRevision = 1L;
+        } else if (revision instanceof Long value && value > 0) {
+            nextRevision = Math.incrementExact(value);
+        } else {
+            throw new IllegalStateException("Invalid projection revision");
+        }
+
+        var revisionFilter = revision == null
+                ? com.mongodb.client.model.Filters.exists("revision", false)
+                : eq("revision", revision);
+
+        replacement.put("revision", nextRevision);
+
+        var result = collection.replaceOne(
+                and(eq("tenantId", tenant),
+                        eq("generation", "v2"),
+                        eq("_id", observed.get("_id")),
+                        revisionFilter),
+                replacement,
+                new ReplaceOptions().upsert(false));
+
+        if (result.getMatchedCount() != 1) {
+            throw new java.util.ConcurrentModificationException(
+                    "Concurrent projection modification; retry reconciliation");
+        }
     }
 
     Optional<JsonNode> find(String tenant) throws Exception {
