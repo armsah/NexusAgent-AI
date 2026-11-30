@@ -72,7 +72,7 @@ E738-05 and E738-06:
 
 ## Closure rule
 
-E7.3.8 remains OPEN until every mandatory gate is implemented,
+Historical E7.3.8 closure criterion: every mandatory gate must be implemented,
 tested and documented.
 
 E7.4 must not begin before E7.3.8 formally closes.
@@ -101,7 +101,7 @@ Remaining mandatory E7.3.8 gates: E738-02 through E738-06.
 
 ## E7.3.8 formal closure
 
-**Status: CLOSED Ã¢â‚¬â€ six of six requirements.**
+**Status: CLOSED ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â six of six requirements.**
 
 ### E738-04
 
@@ -147,7 +147,7 @@ An earlier consolidated regression preceded formal E7.3.8 closure.
 That sequencing deviation is recorded. E7.4 requires a new clean
 regression after this closure.
 
-E7 remains OPEN until E7.4 succeeds and the feature is merged.
+E7 is CLOSED following successful E7.4 regression and PR #13 merge.
 
 ### E7.4 - Final clean regression: CLOSED
 
@@ -161,10 +161,16 @@ E7 remains OPEN until E7.4 succeeds and the feature is merged.
 - Original inference termination root cause remains unproven.
 - Validation is local; historical completeness and production cutover are not established.
 - Cloud expenditure: EUR 0.
-- E7.4 CLOSED; E7 pull-request merge remains pending.
+- E7.4 CLOSED; E7 pull request #13 successfully merged.
 - Evidence: docs/architecture/e74-final-clean-regression.json
 
-### E7 - Kafka and Kafka Streams integration: implementation CLOSED
+### E7 - Kafka and Kafka Streams integration: CLOSED
+
+> Final status: E7 CLOSED. Earlier progress entries are historical
+> checkpoints, not outstanding requirements. All six E7.3.8 gates
+> and E7.4 are closed. PR #13 is merged. Historical completeness
+> and production cutover remain outside the verified acceptance scope.
+
 
 - E7.1, E7.2, E7.3 and E7.4 acceptance completed.
 - E7.3.8: all six requirements closed.
@@ -180,5 +186,5 @@ E7 remains OPEN until E7.4 succeeds and the feature is merged.
 - Historical completeness, historical migration and production cutover are not established or authorized.
 - Original inference termination root cause remains unproven.
 - Cloud expenditure: EUR 0.
-- Integration closure requires successful PR merge into main.
+- Integration CLOSED: PR #13 merged into main on 2026-11-30.
 - Evidence: docs/architecture/e7-formal-closure.json
