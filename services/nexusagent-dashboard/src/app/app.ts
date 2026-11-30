@@ -1,3 +1,4 @@
+import { ExecutionPanel } from './execution-panel';
 import { ApprovalPanel } from './approval-panel';
 import {
   Component,
@@ -29,7 +30,7 @@ import {
 
 @Component({
   selector: 'app-root',
-  imports: [ApprovalPanel, FormsModule, DatePipe],
+  imports: [ExecutionPanel, ApprovalPanel, FormsModule, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

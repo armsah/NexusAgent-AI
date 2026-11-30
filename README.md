@@ -733,6 +733,20 @@ subject to the local approval capability gate.
 Backend and Angular builds passed, together with 45 Angular tests.
 Live decision acceptance and workflow execution integration remain open.
 
+### E9.3 - Durable agent execution controls
+
+The Angular dashboard invokes the existing governed durable agent
+execution API, inspects execution state and exposes cancellation
+for eligible executions. The workflow UUID is the stable execution
+identifier; no browser-supplied caller identity is accepted.
+
+Verified: backend and Angular builds, 57 Angular tests,
+4 targeted browser tests, live execution identity binding,
+missing approval rejection and malformed decision rejection.
+
+Nonempty approval discovery, persisted approve/deny decisions,
+live cancellation and complete browser regression remain open.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
