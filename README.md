@@ -617,6 +617,20 @@ required before operational cutover.
 - Evidence: docs/architecture/e8-formal-closure.json
 - Cloud expenditure: EUR 0.
 
+
+### E9.1 - Angular frontend foundation
+
+- Angular CLI 21.2.31 initialized under services/nexusagent-dashboard.
+- Standalone components, strict TypeScript, routing, SCSS and RxJS.
+- Reproducible npm dependency installation verified.
+- High-severity dependency audit gate passed.
+- Production build passed.
+- Frontend foundation tests: 2 passed.
+- Prior backend regression: 895 passed.
+- E9.1 CLOSED; functional dashboard implementation remains OPEN.
+- Architecture: docs/architecture/e9-angular-dashboard.md
+- Evidence: docs/architecture/e91-angular-foundation.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
