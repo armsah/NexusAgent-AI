@@ -61,6 +61,15 @@ export class App {
           exhaustMap(() => this.api.get(id).pipe(
             catchError(error => {
               this.error.set(this.describeError(error));
+
+            if (
+              error instanceof HttpErrorResponse &&
+              [401, 403, 404].includes(error.status)
+            ) {
+              this.workflow.set(null);
+              this.refreshedAt.set(null);
+              this.selection.next(null);
+            }
               return EMPTY;
             }),
           )),

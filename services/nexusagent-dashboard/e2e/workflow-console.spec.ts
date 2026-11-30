@@ -111,7 +111,13 @@ test('handles a real missing-workflow HTTP 404 without displaying fabricated dat
     'Create or inspect a workflow to view its recorded state.',
   )).toBeVisible();
 
-  await page.getByRole('button', { name: 'Stop monitoring' }).click();
+  await expect(page.getByRole('button', {
+    name: 'Stop monitoring', exact: true
+  })).toBeDisabled();
+
+  await expect(page.getByText(
+    'Monitoring stopped', { exact: true }
+  )).toBeVisible();
 });
 
 test('rejects invalid identifiers without making a workflow request', async ({ page }) => {

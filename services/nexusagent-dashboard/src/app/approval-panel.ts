@@ -26,6 +26,7 @@ export class ApprovalPanel {
   protected readonly discovering = signal(false);
   protected readonly discoveryError = signal('');
   private discoverySubscription?: Subscription;
+  private selectionGeneration = 0;
 
   protected approvalId = '';
   protected readonly enabled = signal(false);
@@ -39,6 +40,12 @@ export class ApprovalPanel {
     effect(() => {
       const id = this.workflowId();
       const enabled = this.enabled();
+
+      this.selectionGeneration++;
+      this.approvalId = '';
+      this.approval.set(null);
+      this.message.set('');
+      this.error.set('');
 
       this.discoverySubscription?.unsubscribe();
       this.discovered.set([]);
@@ -110,12 +117,34 @@ export class ApprovalPanel {
 
     this.busy.set(true);
 
+    const generation = this.selectionGeneration;
+
     this.api.get(id).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.busy.set(false))
     ).subscribe({
-      next: approval => this.approval.set(approval),
-      error: error => this.fail(error)
+      next: approval => {
+        if (generation !== this.selectionGeneration) return;
+
+        const workflowId = this.workflowId();
+
+        if (
+          workflowId &&
+          approval.workflowId.toLowerCase() !==
+            workflowId.toLowerCase()
+        ) {
+          this.approval.set(null);
+          this.error.set('Approval belongs to another workflow.');
+          return;
+        }
+
+        this.approval.set(approval);
+      },
+      error: error => {
+        if (generation === this.selectionGeneration) {
+          this.fail(error);
+        }
+      }
     });
   }
 
@@ -137,20 +166,28 @@ export class ApprovalPanel {
     this.error.set('');
     this.message.set('');
 
+    const generation = this.selectionGeneration;
+
     this.api.decide(current.approvalId, approved).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.busy.set(false))
     ).subscribe({
       next: approval => {
+        if (generation !== this.selectionGeneration) return;
         this.approval.set(approval);
         this.message.set('Decision recorded: ' + approval.status);
         this.refreshDiscovery();
       },
-      error: error => this.fail(error, true)
+      error: error => {
+        if (generation === this.selectionGeneration) {
+          this.fail(error, true);
+        }
+      }
     });
   }
 
   protected clearSelection(): void {
+    this.selectionGeneration++;
     this.approval.set(null);
     this.message.set('');
     this.error.set('');

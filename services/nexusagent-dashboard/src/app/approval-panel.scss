@@ -70,3 +70,29 @@ dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .actions button { width: 100%; }
 }
+section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.actions > button {
+  max-width: 100%;
+  white-space: normal;
+}
+
+button:disabled {
+  opacity: 1;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+[role="status"], [role="alert"] {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

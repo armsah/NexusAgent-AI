@@ -1,0 +1,23 @@
+{
+    "stage":  "E9",
+    "status":  "FRONTEND_HARDENING_ACCEPTANCE_PASSED",
+    "recordedAtUtc":  "2026-11-30T18:40:12.1672707+00:00",
+    "baseline":  "990c558cdef94fc7ab8fb3dead11bdf3bc663713",
+    "angularTestsPassed":  57,
+    "browserTestsPassed":  16,
+    "angularBuildPassed":  true,
+    "moderateVulnerabilities":  16,
+    "highVulnerabilities":  0,
+    "criticalVulnerabilities":  0,
+    "forcedDependencyDowngrade":  false,
+    "browserFixtureVerified":  true,
+    "browserFixtureEnvironmentRecovered":  true,
+    "workflowAccessDenialClearsState":  true,
+    "approvalSelectionGenerationGuard":  true,
+    "nonemptyLiveApprovalAcceptance":  false,
+    "liveCancellationAcceptance":  false,
+    "fullFourLanguageRegressionPassed":  false,
+    "syntheticCleanupVerified":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0
+}

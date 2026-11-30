@@ -747,6 +747,20 @@ missing approval rejection and malformed decision rejection.
 Nonempty approval discovery, persisted approve/deny decisions,
 live cancellation and complete browser regression remain open.
 
+### E9 - Frontend hardening
+
+Workflow monitoring clears inaccessible state. Approval selection
+uses generation guards to reject stale responses. Responsive controls
+and reduced-motion support have been strengthened.
+
+- Angular tests: 57 passed.
+- Browser tests: 16 passed.
+- Dependency audit: 16 moderate, 0 high, 0 critical.
+- Forced Angular downgrade: none.
+
+Formal closure remains conditional on positive live approval
+acceptance, cancellation, full cross-language regression and cleanup.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
