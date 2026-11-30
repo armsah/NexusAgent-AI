@@ -479,6 +479,26 @@ required before operational cutover.
 - E7.4 CLOSED; E7 pull-request merge remains pending.
 - Evidence: docs/architecture/e74-final-clean-regression.json
 
+
+### E7 - Kafka and Kafka Streams integration: implementation CLOSED
+
+- E7.1, E7.2, E7.3 and E7.4 acceptance completed.
+- E7.3.8: all six requirements closed.
+- Kafka 4.1.1 and Kafka Streams exactly-once processing.
+- Durable document publication journal and crash recovery.
+- Event identity, ordering, reconciliation and dead-letter handling.
+- Tenant analytics, transactional recovery and state restoration.
+- Prospective v2 generation with PostgreSQL-authoritative tenant admission.
+- Final regression: 839 tests passed (406 C#, 151 Python, 282 Java).
+- Nine separate PostgreSQL registry assertions passed.
+- Zero failed, errored or skipped tests.
+- CR-016: CLOSED.
+- Historical completeness, historical migration and production cutover are not established or authorized.
+- Original inference termination root cause remains unproven.
+- Cloud expenditure: EUR 0.
+- Integration closure requires successful PR merge into main.
+- Evidence: docs/architecture/e7-formal-closure.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
