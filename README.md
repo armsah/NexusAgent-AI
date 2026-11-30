@@ -790,6 +790,18 @@ and cleanup of newly created acceptance fixtures.
 
 Verified test inventory: 969. Production authentication remains E10 scope.
 
+
+### E9.3 - Live cancellation acceptance
+
+Actual Kestrel HTTP and PostgreSQL acceptance verifies cancellation
+of Pending and Running execution fixtures, durable terminal state,
+duplicate rejection, workflow binding, tenant/requester isolation
+and prevention of reclaiming cancelled executions.
+
+Active inference interruption is not established by this test.
+
+Verified test inventory: 970.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
