@@ -45,7 +45,12 @@
     "completedStages":  10,
     "totalStages":  16,
     "completionPercentage":  62.5,
-    "integrationStatus":  "PENDING_MERGE",
-    "nextStageMergeGateSatisfied":  false,
-    "cloudExpenditureEur":  0
+    "integrationStatus":  "MERGED",
+    "nextStageMergeGateSatisfied":  true,
+    "cloudExpenditureEur":  0,
+    "implementationPr":  17,
+    "implementationFeatureCommit":  "d8281611e582e425d2d5d85c89abb15082acc1d4",
+    "implementationMergeCommit":  "8e6b36aaee0d5935f7aa30e1194e72d31a3ba90c",
+    "ciStatus":  "NO_CONFIGURED_WORKFLOWS",
+    "mergeVerifiedAtUtc":  "2026-11-30T19:29:13.2551323+00:00"
 }
