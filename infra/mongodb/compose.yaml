@@ -1,0 +1,21 @@
+services:
+  mongodb:
+    image: mongo@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
+    container_name: nexusagent-mongodb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: nexusagent_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${NEXUS_MONGO_ADMIN_PASSWORD:?Required}
+    command: ["mongod", "--auth", "--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - mongodb-data:/data/db
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  mongodb-data:

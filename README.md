@@ -505,6 +505,18 @@ required before operational cutover.
 - Integration CLOSED: PR #13 merged into main on 2026-11-30.
 - Evidence: docs/architecture/e7-formal-closure.json
 
+
+### E8 - MongoDB/NoSQL persistence: OPEN
+
+- E8.1 infrastructure verified: digest-pinned MongoDB 8.0, authentication, persistent volume and restricted application role.
+- Tenant analytics and agent artifact collections have schema validation and unique compound indexes.
+- Nine live acceptance assertions, restart persistence and isolated acceptance cleanup passed.
+- Java synchronous MongoDB driver integrated; compilation passed.
+- Java repository acceptance remains pending.
+- PostgreSQL remains authoritative.
+- Evidence: docs/architecture/e81-mongodb-foundation.json
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
