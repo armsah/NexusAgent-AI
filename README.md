@@ -699,6 +699,19 @@ required before operational cutover.
 - Evidence: docs/architecture/e92-formal-closure.json
 - Cloud expenditure: EUR 0.
 
+### E9.3 - Governed approval API
+
+The dashboard approval API delegates decisions to the existing
+governed approval service. It is disabled by default and restricted
+to explicitly enabled loopback development sessions.
+
+Backend compilation and 82 targeted governance tests passed.
+An initial crash-recovery failure is retained in the acceptance
+evidence; its root cause has not been conclusively established.
+
+Production authentication, Angular decision controls and
+endpoint-specific acceptance remain outstanding.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

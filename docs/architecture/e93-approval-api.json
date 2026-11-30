@@ -1,0 +1,23 @@
+{
+    "stage":  "E9.3",
+    "status":  "BACKEND_IMPLEMENTED_TARGETED_REGRESSION_PASSED",
+    "recordedAtUtc":  "2026-11-30T17:09:52.5362591+00:00",
+    "baseline":  "6acc56d1f6cc9e703d00865909c52559926b639b",
+    "buildPassed":  true,
+    "initialRegressionPassed":  81,
+    "initialRegressionFailed":  1,
+    "initialFailureCode":  "RetryBudgetExhausted",
+    "initialFailureRootCauseConfirmed":  false,
+    "inferenceReadinessVerified":  true,
+    "recoveryRegressionPassed":  82,
+    "recoveryRegressionFailed":  0,
+    "recoveryRegressionSkipped":  0,
+    "approvalApiEnabledByDefault":  false,
+    "developmentOnly":  true,
+    "loopbackRequired":  true,
+    "productionAuthenticationEstablished":  false,
+    "endpointSpecificAcceptancePassed":  false,
+    "angularApprovalControlsImplemented":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0
+}
