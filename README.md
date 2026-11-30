@@ -954,6 +954,26 @@ Cloud expenditure: EUR 0.
 - Transport-level request-size enforcement remains pending.
 - Cloud expenditure: EUR 0.
 
+
+### E10.2 authenticated document and lexical retrieval isolation
+
+- Production JWT-authenticated document creation and content retrieval.
+- Trusted PostgreSQL tenant, owner and ACL persistence verified.
+- Cross-tenant and cross-requester reads and mutations rejected.
+- Rejected mutations preserve document metadata and content.
+- Authorized lexical search and grounded citations verified.
+- Unauthorized retrieval excluded; grounded questions abstain.
+- Owner deletion and subsequent retrieval exclusion verified.
+- Synthetic document removal verified.
+- Targeted regression: 90/90 passed.
+- Verified distinct test inventory: 992.
+
+The lexical index was seeded deterministically, including its mandatory indexed_at timestamp. Hybrid-vector retrieval,
+explicit shared-principal access and transport-level request-size
+acceptance remain outstanding.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

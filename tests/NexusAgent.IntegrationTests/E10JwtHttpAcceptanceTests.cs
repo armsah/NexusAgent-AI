@@ -654,6 +654,416 @@ public sealed class E10JwtHttpAcceptanceTests
                 Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
             }
 
+            // Exercise authenticated document ownership and retrieval.
+            var searchTerm = "nexusacceptance" +
+                Guid.NewGuid().ToString("N");
+
+            var documentTitle = searchTerm + " policy";
+            var documentText =
+                searchTerm + " requires documented authorization.";
+
+            async Task<HttpResponseMessage> SendDocumentRequest(
+                HttpMethod method,
+                string path,
+                string token,
+                HttpContent? content = null)
+            {
+                using var request = new HttpRequestMessage(method, path);
+
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+
+                request.Headers.Add(
+                    "X-Tenant-Id", fixtureTenant + "-forged");
+
+                request.Headers.Add(
+                    "X-Requester-Id", "forged-requester");
+
+                request.Content = content;
+
+                return await databaseClient.SendAsync(request);
+            }
+
+            HttpContent JsonBody(object value) =>
+                new StringContent(
+                    System.Text.Json.JsonSerializer.Serialize(value),
+                    System.Text.Encoding.UTF8,
+                    "application/json");
+
+            MultipartFormDataContent DocumentForm(bool create)
+            {
+                var form = new MultipartFormDataContent();
+
+                var file = new ByteArrayContent(
+                    System.Text.Encoding.UTF8.GetBytes(documentText));
+
+                file.Headers.ContentType =
+                    new MediaTypeHeaderValue("text/plain");
+
+                form.Add(file, "file", "acceptance.txt");
+
+                if (create)
+                {
+                    form.Add(
+                        new StringContent(documentTitle), "title");
+
+                    form.Add(
+                        new StringContent("Internal"), "classification");
+                }
+                else
+                {
+                    form.Add(
+                        new StringContent("1"), "expectedVersion");
+                }
+
+                return form;
+            }
+
+            try
+            {
+                using var upload = await SendDocumentRequest(
+                    HttpMethod.Post,
+                    "/api/documents/",
+                    ownerToken,
+                    DocumentForm(true));
+
+                Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+
+                using var uploadedJson =
+                    System.Text.Json.JsonDocument.Parse(
+                        await upload.Content.ReadAsStringAsync());
+
+                var documentId = uploadedJson.RootElement
+                    .GetProperty("documentId").GetGuid();
+
+                Assert.NotEqual(Guid.Empty, documentId);
+
+                var documentPath = $"/api/documents/{documentId}";
+
+                using var metadata = await SendDocumentRequest(
+                    HttpMethod.Get, documentPath, ownerToken);
+
+                Assert.Equal(HttpStatusCode.OK, metadata.StatusCode);
+
+                using var content = await SendDocumentRequest(
+                    HttpMethod.Get,
+                    documentPath + "/content",
+                    ownerToken);
+
+                Assert.Equal(HttpStatusCode.OK, content.StatusCode);
+
+                Assert.Equal(documentText,
+                    await content.Content.ReadAsStringAsync());
+
+                // Verify ownership and ACL directly in PostgreSQL.
+                await using (var ownership = database.CreateCommand())
+                {
+                    ownership.CommandText = """
+                        SELECT tenant_id, owner_id, version,
+                               content_version, title,
+                               allowed_principal_ids
+                        FROM knowledge_documents
+                        WHERE id = @id
+                        """;
+
+                    ownership.Parameters.AddWithValue("id", documentId);
+
+                    await using var reader =
+                        await ownership.ExecuteReaderAsync();
+
+                    Assert.True(await reader.ReadAsync());
+                    Assert.Equal(fixtureTenant, reader.GetString(0));
+                    Assert.Equal(fixtureRequester, reader.GetString(1));
+                    Assert.Equal(1, reader.GetInt32(2));
+                    Assert.Equal(1, reader.GetInt32(3));
+                    Assert.Equal(documentTitle, reader.GetString(4));
+
+                    Assert.Equal(
+                        new[] { fixtureRequester },
+                        reader.GetFieldValue<string[]>(5));
+
+                    Assert.False(await reader.ReadAsync());
+                }
+
+                foreach (var rejectedToken in new[]
+                {
+                    foreignTenantToken,
+                    foreignRequesterToken
+                })
+                {
+                    foreach (var suffix in new[] { "", "/content" })
+                    {
+                        using var denied = await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath + suffix,
+                            rejectedToken);
+
+                        Assert.Equal(
+                            HttpStatusCode.NotFound, denied.StatusCode);
+                    }
+
+                    using var update = await SendDocumentRequest(
+                        HttpMethod.Put,
+                        documentPath,
+                        rejectedToken,
+                        JsonBody(new
+                        {
+                            expectedVersion = 1,
+                            title = "Unauthorized mutation",
+                            classification = "Internal"
+                        }));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound, update.StatusCode);
+
+                    using var contentUpdate = await SendDocumentRequest(
+                        HttpMethod.Put,
+                        documentPath + "/content",
+                        rejectedToken,
+                        DocumentForm(false));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound, contentUpdate.StatusCode);
+
+                    using var deletion = await SendDocumentRequest(
+                        HttpMethod.Delete,
+                        documentPath,
+                        rejectedToken,
+                        JsonBody(new { expectedVersion = 1 }));
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound, deletion.StatusCode);
+                }
+
+                // Deterministically seed the current lexical index.
+                // This tests the real retrieval SQL without waiting for
+                // asynchronous indexing or invoking external inference.
+                await using (var index = database.CreateCommand())
+                {
+                    index.CommandText = """
+                        INSERT INTO document_search_indexes
+                            (document_id, tenant_id, content_version,
+                             content, indexed_at)
+                        VALUES (@id, @tenant, 1, @content, CURRENT_TIMESTAMP)
+                        ON CONFLICT (document_id)
+                        DO UPDATE SET
+                            tenant_id = EXCLUDED.tenant_id,
+                            content_version = EXCLUDED.content_version,
+                            content = EXCLUDED.content,
+                            indexed_at = EXCLUDED.indexed_at
+                        """;
+
+                    index.Parameters.AddWithValue("id", documentId);
+                    index.Parameters.AddWithValue("tenant", fixtureTenant);
+                    index.Parameters.AddWithValue("content", documentText);
+
+                    await index.ExecuteNonQueryAsync();
+                }
+
+                async Task<Guid[]> Search(string token)
+                {
+                    using var response = await SendDocumentRequest(
+                        HttpMethod.Get,
+                        "/api/search/documents?query=" +
+                            Uri.EscapeDataString(searchTerm),
+                        token);
+
+                    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                    using var json =
+                        System.Text.Json.JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync());
+
+                    Assert.Equal("lexical",
+                        json.RootElement.GetProperty("mode").GetString());
+
+                    return json.RootElement
+                        .GetProperty("results")
+                        .EnumerateArray()
+                        .Select(item => item.GetProperty("id").GetGuid())
+                        .ToArray();
+                }
+
+                async Task<Guid[]> GroundedSources(
+                    string token,
+                    bool expectAbstention)
+                {
+                    using var response = await SendDocumentRequest(
+                        HttpMethod.Post,
+                        "/api/questions/answer",
+                        token,
+                        JsonBody(new { question = searchTerm }));
+
+                    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+                    using var json =
+                        System.Text.Json.JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync());
+
+                    Assert.Equal(expectAbstention,
+                        json.RootElement.GetProperty("abstained")
+                            .GetBoolean());
+
+                    if (expectAbstention)
+                    {
+                        Assert.DoesNotContain(documentText,
+                            json.RootElement.GetProperty("answer")
+                                .GetString() ?? "");
+                    }
+
+                    return json.RootElement
+                        .GetProperty("citations")
+                        .EnumerateArray()
+                        .Select(item =>
+                            item.GetProperty("documentId").GetGuid())
+                        .ToArray();
+                }
+
+                Assert.Equal(
+                    new[] { documentId },
+                    await Search(ownerToken));
+
+                Assert.Contains(
+                    documentId,
+                    await GroundedSources(ownerToken, false));
+
+                foreach (var rejectedToken in new[]
+                {
+                    foreignTenantToken,
+                    foreignRequesterToken
+                })
+                {
+                    Assert.Empty(await Search(rejectedToken));
+
+                    Assert.Empty(
+                        await GroundedSources(rejectedToken, true));
+                }
+
+                // Confirm rejected mutations did not alter persisted state.
+                await using (var unchanged = database.CreateCommand())
+                {
+                    unchanged.CommandText = """
+                        SELECT version, content_version, title
+                        FROM knowledge_documents
+                        WHERE id = @id
+                        """;
+
+                    unchanged.Parameters.AddWithValue("id", documentId);
+
+                    await using var reader =
+                        await unchanged.ExecuteReaderAsync();
+
+                    Assert.True(await reader.ReadAsync());
+                    Assert.Equal(1, reader.GetInt32(0));
+                    Assert.Equal(1, reader.GetInt32(1));
+                    Assert.Equal(documentTitle, reader.GetString(2));
+                }
+
+                using var unchangedContent = await SendDocumentRequest(
+                    HttpMethod.Get,
+                    documentPath + "/content",
+                    ownerToken);
+
+                Assert.Equal(
+                    HttpStatusCode.OK, unchangedContent.StatusCode);
+
+                Assert.Equal(documentText,
+                    await unchangedContent.Content.ReadAsStringAsync());
+
+                // Explicit owner deletion must succeed.
+                using var ownerDelete = await SendDocumentRequest(
+                    HttpMethod.Delete,
+                    documentPath,
+                    ownerToken,
+                    JsonBody(new { expectedVersion = 1 }));
+
+                Assert.Equal(HttpStatusCode.OK, ownerDelete.StatusCode);
+
+                Assert.Empty(await Search(ownerToken));
+
+                Assert.Empty(
+                    await GroundedSources(ownerToken, true));
+
+                using var deletedRead = await SendDocumentRequest(
+                    HttpMethod.Get, documentPath, ownerToken);
+
+                Assert.Equal(
+                    HttpStatusCode.NotFound, deletedRead.StatusCode);
+            }
+            finally
+            {
+                // Remove only the randomly generated acceptance tenant.
+                // Discover document-dependent tables from PostgreSQL.
+                await using var cleanup = database.CreateCommand();
+
+                cleanup.CommandText = """
+                    DO $cleanup$
+                    DECLARE
+                        target_tenant text :=
+                            current_setting('nexus.acceptance_tenant');
+                        item record;
+                    BEGIN
+                        IF target_tenant !~ '^e102-[0-9a-f]{32}$' THEN
+                            RAISE EXCEPTION 'Invalid fixture tenant';
+                        END IF;
+
+                        FOR item IN
+                            SELECT DISTINCT table_name
+                            FROM information_schema.columns
+                            WHERE table_schema = 'public'
+                              AND column_name = 'document_id'
+                              AND table_name IN (
+                                  'document_search_indexes',
+                                  'document_vector_indexes',
+                                  'document_versions',
+                                  'outbox_messages'
+                              )
+                        LOOP
+                            EXECUTE format(
+                                'DELETE FROM public.%I
+                                 WHERE document_id IN
+                                 (SELECT id FROM knowledge_documents
+                                  WHERE tenant_id = $1)',
+                                item.table_name)
+                            USING target_tenant;
+                        END LOOP;
+
+                        DELETE FROM knowledge_documents
+                        WHERE tenant_id = target_tenant;
+                    END
+                    $cleanup$;
+                    """;
+
+                await using (var configureCleanup = database.CreateCommand())
+                {
+                    configureCleanup.CommandText =
+                        "SELECT set_config('nexus.acceptance_tenant', @tenant, false)";
+
+                    configureCleanup.Parameters.AddWithValue(
+                        "tenant", fixtureTenant);
+
+                    await configureCleanup.ExecuteScalarAsync();
+                }
+
+                await cleanup.ExecuteNonQueryAsync();
+
+                await using var remainingDocuments =
+                    database.CreateCommand();
+
+                remainingDocuments.CommandText = """
+                    SELECT COUNT(*)
+                    FROM knowledge_documents
+                    WHERE tenant_id = @tenant
+                    """;
+
+                remainingDocuments.Parameters.AddWithValue(
+                    "tenant", fixtureTenant);
+
+                Assert.Equal(0L,
+                    Convert.ToInt64(
+                        await remainingDocuments.ExecuteScalarAsync()));
+            }
+
             // Inspect authoritative persistence independently of HTTP output.
             await using var persisted = database.CreateCommand();
 
