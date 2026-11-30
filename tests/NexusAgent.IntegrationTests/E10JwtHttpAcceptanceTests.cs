@@ -729,6 +729,103 @@ public sealed class E10JwtHttpAcceptanceTests
                     HttpStatusCode.OK, healthyOwnerRead.StatusCode);
             }
 
+            // Exercise unknown-length JSON over actual HTTP/1.1.
+            // Use an invalid empty workflow as the positive transport
+            // control: HTTP 400 demonstrates business validation was
+            // reached without creating an additional fixture.
+            async Task<HttpStatusCode> SendChunkedWorkflow(
+                string token,
+                string json)
+            {
+                using var request = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    "/api/workflows/");
+
+                request.Version = HttpVersion.Version11;
+
+                request.VersionPolicy =
+                    HttpVersionPolicy.RequestVersionExact;
+
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue(
+                        "Bearer", token);
+
+                request.Headers.TransferEncodingChunked = true;
+
+                request.Content =
+                    new E10ChunkedJsonContent(json);
+
+                Assert.Null(request.Content.Headers.ContentLength);
+
+                using var response =
+                    await databaseClient.SendAsync(request);
+
+                return response.StatusCode;
+            }
+
+            // Authenticated, syntactically valid JSON reaches normal
+            // workflow validation and is rejected as an empty request.
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                await SendChunkedWorkflow(
+                    ownerToken,
+                    "{\"request\":\"\"}"));
+
+            // Padding preserves valid JSON while testing transport
+            // independently of the workflow request length.
+            const string emptyWorkflowJson =
+                "{\"request\":\"\"}";
+
+            string PaddedWorkflowJson(int size) =>
+                emptyWorkflowJson +
+                new string(
+                    ' ',
+                    size - emptyWorkflowJson.Length);
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                await SendChunkedWorkflow(
+                    ownerToken,
+                    PaddedWorkflowJson(32768)));
+
+            Assert.Equal(
+                HttpStatusCode.BadRequest,
+                await SendChunkedWorkflow(
+                    ownerToken,
+                    PaddedWorkflowJson(64512)));
+
+            Assert.Equal(
+                HttpStatusCode.RequestEntityTooLarge,
+                await SendChunkedWorkflow(
+                    ownerToken,
+                    PaddedWorkflowJson(65537)));
+
+            Assert.Equal(
+                HttpStatusCode.RequestEntityTooLarge,
+                await SendChunkedWorkflow(
+                    ownerToken,
+                    PaddedWorkflowJson(131072)));
+
+            // Chunked transport must not bypass authentication.
+            Assert.Equal(
+                HttpStatusCode.Unauthorized,
+                await SendChunkedWorkflow(
+                    "invalid-acceptance-token",
+                    emptyWorkflowJson));
+
+            // Confirm continued authenticated operation after
+            // oversized chunked request rejection.
+            using (var afterChunkedRejection =
+                await SendWorkflowRequest(
+                    HttpMethod.Get,
+                    workflowPath,
+                    ownerToken))
+            {
+                Assert.Equal(
+                    HttpStatusCode.OK,
+                    afterChunkedRejection.StatusCode);
+            }
+
             // Oversized workflow requests must not create records.
             await using (var count = database.CreateCommand())
             {

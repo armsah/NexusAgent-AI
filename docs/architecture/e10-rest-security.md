@@ -5,7 +5,7 @@
 | Stage | Deliverable | Status |
 |---|---|---|
 | E10.1 | Authentication and trusted identity foundation | CLOSED |
-| E10.2 | Trusted workflow, document and retrieval authorization | OPEN |
+| E10.2 | Trusted workflow, document and retrieval authorization | CLOSED |
 | E10.3 | Governed agent and approval authorization | OPEN |
 | E10.4 | REST contracts, request protection and dashboard authentication | OPEN |
 | E10.5 | Integrated acceptance, regression and formal closure | OPEN |

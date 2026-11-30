@@ -1048,6 +1048,36 @@ this acceptance.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.2 formally closed — local resource and transport security
+
+Authenticated workflow, document, lexical, hybrid-vector and grounded
+retrieval isolation passed. Explicit ACL sharing grants read access
+without granting ownership or mutation rights.
+
+The actual Production application was exercised through Kestrel with
+signed JWTs and real PostgreSQL persistence.
+
+Authenticated chunked JSON requests of 32,768 and 64,512 bytes reached
+normal business validation. Requests of 65,537 and 131,072 bytes were
+rejected with HTTP 413. Invalid-token chunked requests returned HTTP 401.
+Rejected requests created no additional workflow records.
+
+Excessive request-header size and count returned HTTP 431.
+
+- E10.2: CLOSED within local resource and transport security scope.
+- Final targeted security regression: 103/103 passed.
+- Verified distinct automated test inventory: 1004.
+- Overall E10: OPEN.
+- Overall project completion: 62.5%.
+- Cloud expenditure: EUR 0.
+
+The exact maximum accepted chunked payload, public ACL management,
+live embedding inference, external identity-provider integration and
+deployed production infrastructure are not established by this closure.
+
+Next: production agent execution and trusted approver authorization.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
