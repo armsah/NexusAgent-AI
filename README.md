@@ -772,7 +772,7 @@ Existing runtime approval capability checks remain intact.
 
 - Verified test inventory: 968.
 - C# 406, Python 151, Java 338, Angular 57.
-- Previously verified Playwright browser tests: 16.
+- Final Playwright regression after execution selection correction: 16 passed.
 - Production and Staging endpoint exclusion regression passed.
 - Java MongoDB acceptance cleanup verified.
 - Production dependency audit: zero reported vulnerabilities.
