@@ -393,6 +393,16 @@ required before operational cutover.
 - Evidence: `docs/architecture/e738-final-disposition.json`.
 - Cloud expenditure: EUR 0.
 
+### E7 durable streaming recovery contract
+
+- Mandatory source and durable changelog retention documented.
+- Independent identity expiration prohibited.
+- Guarded restart and isolated rebuild procedures documented.
+- Historical migration remains prohibited without authoritative history.
+- Recovery-policy regression: 70 passed, zero failures, errors or skips.
+- Policy: `docs/architecture/e738-durable-recovery-policy.md`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

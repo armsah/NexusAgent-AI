@@ -1,0 +1,29 @@
+{
+    "schemaVersion":  1,
+    "requirement":  "E738-04",
+    "baselineCommit":  "757853bf3c93e3de363353b70edf4d8723cc0c1b",
+    "capturedAtUtc":  "2026-11-30T12:41:12.2028037Z",
+    "policyDocument":  "docs/architecture/e738-durable-recovery-policy.md",
+    "retentionContractDocumented":  true,
+    "independentIdentityExpirationProhibited":  true,
+    "guardedRestartProcedureDocumented":  true,
+    "isolatedRebuildProcedureDocumented":  true,
+    "historicalMigrationAuthorized":  false,
+    "historicalCompletenessEstablished":  false,
+    "policyTestsPassed":  70,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0,
+    "selectedTestClasses":  [
+                                "StreamRetentionPolicyTest",
+                                "BrokerRetentionGuardTest",
+                                "ProductionRecoveryGuardTest",
+                                "StreamInitializationPolicyTest",
+                                "RecoveryBaselinePolicyTest",
+                                "StreamGenerationTest"
+                            ],
+    "regressionLogSha256":  "1E62056902D25EEEEB8E31A0C9DDDFA6810528D02C921A719E6B9DE04CEDA135",
+    "liveBrokerReverifiedInThisBatch":  false,
+    "formalClosureStatus":  "PENDING_FINAL_EVIDENCE_ASSESSMENT",
+    "cloudExpenditureEUR":  0
+}
