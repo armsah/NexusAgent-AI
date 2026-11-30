@@ -65,7 +65,8 @@ public sealed class PostgresDocumentIngestionEventPublisher(
         var bootstrapServers =
             Environment.GetEnvironmentVariable("NEXUS_KAFKA_BOOTSTRAP_SERVERS");
 
-        if (!string.IsNullOrWhiteSpace(bootstrapServers))
+        if (!string.IsNullOrWhiteSpace(bootstrapServers)
+            && eventType != "document.ingestion.requested")
         {
             using var json = JsonDocument.Parse(payload);
             var fields = json.RootElement.EnumerateObject()

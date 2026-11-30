@@ -456,6 +456,13 @@ required before operational cutover.
 - Closure evidence: `docs/architecture/e738-formal-closure.json`.
 - Cloud expenditure: EUR 0.
 
+### E7.4 publisher regression correction
+
+- Non-stream ingestion requests retain their PostgreSQL publication path.
+- Complete C# regression: 406 tests passed.
+- Zero failed or skipped tests.
+- Final Python and Java regression pending.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
