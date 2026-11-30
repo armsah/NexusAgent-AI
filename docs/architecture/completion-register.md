@@ -31,7 +31,7 @@ No required feature may remain a placeholder.
 | CR-013 | Request limits and inference timeout enforcement | E5 | CLOSED |
 | CR-014 | Python dependency deprecation remediation | E5 | CLOSED |
 | CR-015 | Java functional event processing service | E6 | CLOSED |
-| CR-016 | Kafka and Kafka Streams integration | E7 | OPEN |
+| CR-016 | Kafka and Kafka Streams integration | E7 | CLOSED |
 | CR-017 | NoSQL agent artifact persistence | E8 | OPEN |
 | CR-018 | Angular monitoring and approval interface | E9 | OPEN |
 | CR-019 | REST integration and contract testing | E10 | OPEN |

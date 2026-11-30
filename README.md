@@ -90,6 +90,415 @@ acceptance requirements remain mandatory in E5 and E15.
 
 - E6.5 CLOSED: Functional transformations and analytics. 40 Java tests passed.
 
+- E7.1 CLOSED: digest-pinned Kafka KRaft infrastructure, explicit topics, publication, consumption and persistent replay verified.
+- E7.2-E7.4 OPEN: durable event production, Kafka Streams and final acceptance.
+
+- E7.2 progress: Kafka producer transport and partition-key validation implemented; transactional integration remains open.
+
+- E7.2 progress: document publisher integrated with Kafka; live transport delivery verified.
+
+- E7.2 progress: durable PostgreSQL workflow journal and transactional append foundation implemented.
+
+- E7.2 progress: automatic transactional workflow lifecycle capture and rollback verified.
+
+- E7.2 progress: EF workflow lifecycle migration applied and registered successfully.
+
+- E7.2 progress: durable ordered workflow dispatch and broker failure recovery verified.
+
+- E7.2: Event tenant capacity aligned across C#, Java and PostgreSQL.
+
+- E7.2: Database publication safeguards and failure quarantine implemented.
+
+- E7.2: Document predecessor ordering CLOSED; 18 targeted tests passed.
+
+- E7.2: Rejection lifecycle, atomic approval association and automatic expiration verified; continuation, domain rejection tests and recovery acceptance remain open.
+
+- E7.2 workflow-bound gateway CLOSED: PostgreSQL-backed single-use approval consumption, workflow and caller binding, concurrent invocation protection and replay rejection verified locally.
+
+- E7.2: Durable approved-action continuation, transactional execution receipts and fail-closed recovery implemented; four database acceptance scenarios passed.
+
+- E7.2: Unused approval expiration and durable claim interruption recovery verified; external tool process interruption acceptance subsequently passed.
+
+- E7.2 workflow-bound execution and continuation CLOSED: actual .NET process interruption, durable recovery and replay rejection verified.
+
+- E7.2 domain rejection lifecycle CLOSED: 18 dedicated domain acceptance cases, PostgreSQL lifecycle acceptance and related regressions passed.
+
+- E7.2 CLOSED (11/11): durable C# event publication, workflow lifecycle governance, approval continuation and live Kafka publication recovery verified.
+
+- E7.3.1 CLOSED: Kafka Streams 4.1.1 foundation, aligned dependencies, persistent state stores and 77 passing Java tests.
+
+- E7.3.2 CLOSED: persistent production Kafka Streams topology and 89 passing Java tests.
+
+- E7.3.3 checkpoint: persistent global identity registry implemented; 97 Java tests passed; production repartition integration pending.
+
+- E7.3.3 CLOSED: production global identity registry, dual repartition boundaries and 104 passing Java tests.
+
+- E7.3.4 CLOSED: persistent sequence buffering, ordered lifecycle processing and 112 passing Java tests.
+
+- E7.3.5 CLOSED: persistent tenant-wide document, workflow, approval and duration analytics; compacted tenant snapshot topic; 131 passing Java tests.
+
+- E7.3.6 CLOSED: live Kafka dead-letter acceptance, eleven rejection scenarios, source-coordinate verification, sensitive-data redaction, failure isolation and verified test resource cleanup; 132 passing Java tests.
+
+- E7.3.7 CLOSED: live Kafka broker interruption recovery, aborted transaction isolation, fresh-directory changelog restoration, buffered sequence recovery and duplicate suppression; 133 passing Java tests.
+
+- E7.3.8 checkpoint: 133 passing Java tests; consolidated streaming regression passed; six mandatory operational acceptance gates remain open.
+
+- E738-01 CLOSED: forced JVM termination during an uncommitted Kafka Streams transaction, committed replay, duplicate suppression and restored tenant counters; 134 passing Java tests.
+
+### Durable streaming gap monitoring
+
+Pending-event observation timestamps survive Kafka Streams state restoration.
+Targeted topology, observation and live recovery tests passed.
+Live scheduled monitoring, overdue detection and resolved-gap acceptance passed. E738-02 is closed for instance-local monitoring.
+
+See [E738 monitoring evidence](docs/architecture/e738-gap-monitoring-evidence.md).
+
+### Auditable streaming reconciliation
+
+Missing-predecessor events retain durable BUFFERED, RECONCILED or
+REJECTED audit transitions. Recovery, duplicate suppression, corrected
+successors and tenant isolation are verified. An internal tenant-scoped
+audit reader supports bounded point lookups.
+
+E738-03 acceptance is closed. Retention and migration safety are
+addressed separately under E738-04.
+
+### Streaming retention and acceptance safeguards
+
+Source event retention is protected against time-based and size-based
+expiry. Durable state policy validation rejects unsafe identity expiry
+and unverified rebuilds.
+
+UUID-scoped acceptance topic infrastructure provides owned-resource
+cleanup. Synthetic snapshot classification preserves authoritative
+tenants and prohibits prefix-only deletion decisions.
+
+E738-04 through E738-06 remain open pending runtime integration,
+isolated live acceptance and verified synthetic reconciliation.
+
+### Integrated streaming acceptance
+
+Broker-backed retention checks and isolated Kafka acceptance
+scenarios passed 69 combined targeted tests.
+
+Separate-JVM crash recovery uses dedicated topics and recovers
+uncommitted processing boundaries without skipping source history.
+
+A bounded snapshot inventory identified 20 historical synthetic
+candidates among 50 observed tenant snapshots.
+
+Historical migration verification and authorized reconciliation
+remain open.
+
+
+### Streaming acceptance isolation closure
+
+E738-05 is formally closed following successful isolated
+dead-letter, broker recovery and separate-JVM crash tests.
+
+Historical source boundaries and authoritative tenant
+references have been inspected and recorded.
+
+E738-04 and E738-06 remain gated by authoritative historical
+completeness and verified synthetic provenance respectively.
+
+
+### Historical migration coverage safeguards
+
+Historical coverage validation rejects unresolved publication
+metadata, incomplete authoritative inventories and unsafe
+migration evidence.
+
+Legacy publication records with missing document-version
+metadata remain explicitly unresolved. Authoritative migration
+is not certified by retained Kafka offsets alone.
+
+
+### Authoritative publication persistence
+
+Document Kafka publications retain complete semantic wire
+envelopes following acknowledged delivery.
+
+Read-only inventory export and strict Java validation reject
+incomplete historical migration evidence.
+
+Targeted acceptance: 32 tests passed.
+
+Crash-safe publication and successful authoritative migration
+remain outstanding.
+
+
+
+### Durable document publication intent
+
+An immutable PostgreSQL journal persists document wire envelopes
+before Kafka transmission and records acknowledgement separately.
+
+Database immutability acceptance and 19 targeted C# tests passed.
+
+Live document crash recovery and authoritative isolated migration
+remain outstanding.
+
+
+### Cross-language publication recovery and rebuild
+
+Actual .NET publisher process termination, immutable PostgreSQL
+publication recovery, exact Kafka retransmission and independent
+Java Kafka Streams rebuild acceptance are verified.
+
+Historical production migration remains fail-closed pending
+complete legacy publication coverage.
+
+
+### Historical recovery baseline
+
+A versioned recovery-baseline candidate and fail-closed migration
+policy preserve unresolved historical publication evidence.
+
+Prospective cross-language rebuild acceptance is verified.
+Production baseline migration and synthetic reconciliation remain
+unauthorized until their independent evidence gates are satisfied.
+
+
+### Production streaming recovery safeguards
+
+Production startup validates committed source checkpoints and
+durable changelog presence. Unverified application-ID changes
+and automatic production offset resets are prohibited.
+
+Historical malformed records and unverified synthetic snapshots
+receive explicit preservation dispositions. Destructive
+reconciliation and unverified historical migration remain denied.
+
+
+### Controlled initialization and acceptance readiness
+
+Pristine streaming environments require explicit initialization
+approval. Established environments require durable checkpoints.
+
+Acceptance fixtures create all dedicated topics before verifying
+partition leaders, replica readiness and offset accessibility.
+
+
+### Isolated recovery database initialization
+
+The document publication crash probe provisions the database-local
+pgvector extension before applying EF Core migrations. Fresh database
+initialization verifies both pgvector and the durable publication journal.
+
+
+### Verified prospective recovery baseline
+
+The isolated recovery baseline exercises actual .NET publication
+failure, durable recovery, exact Kafka history verification and
+independent Java streaming materializations.
+
+Fresh recovery databases provision pgvector before migrations.
+
+Production publication inventory counts and Kafka boundaries are
+preserved. Unverified historical migration remains prohibited.
+
+The verified synthetic acceptance history is retained for
+reproducible cross-language regression.
+
+
+### Versioned streaming recovery generations
+
+The Java streaming runtime supports explicitly bound legacy and
+prospective generations with separate application identities and
+Kafka topics.
+
+Cross-generation topic bindings are rejected. Historical records
+remain preserved, and automatic production cutover is prohibited.
+
+The prospective namespace has a dedicated provisioning script.
+Live runtime restoration and producer-routing integration remain
+required before operational cutover.
+
+### E7 generation-aware producer integration
+
+- C# document and workflow publishers share generation-aware Kafka routing.
+- Java and C# use `NEXUS_STREAM_GENERATION` with supported values `v1` and `v2`.
+- The default remains `v1`; production cutover is not implicit.
+- Unknown generations and physical topic overrides are rejected.
+- Established stream applications require the expected repartition inventory.
+- Release build and targeted routing and streaming regressions passed.
+- Historical records and unverified acceptance resources remain preserved.
+- Live operational recovery and formal E7 acceptance remain outstanding.
+- Cloud expenditure: EUR 0.
+
+### E7 prospective checkpoint initialization
+
+- Missing checkpoints initialized only for pristine partitions.
+- Active consumer groups and nonempty missing checkpoints rejected.
+- Existing committed offsets preserved.
+- Guarded prospective topology restart passed.
+- Current-generation snapshot reader rejects legacy snapshot sources.
+- Historical migration and production producer cutover not performed.
+- Nonempty restoration and Spring lifecycle acceptance remain outstanding.
+- Cloud expenditure: EUR 0.
+
+### E7 Spring operational recovery
+
+- Actual Spring-managed streaming lifecycle verified.
+- Nonempty tenant state restored using a fresh local directory.
+- Duplicate event replay preserved restored tenant counters.
+- Current-generation snapshot export verified.
+- Legacy Kafka partition boundaries preserved.
+- Targeted Java regression: 41 passed, zero failed or skipped.
+- Operational probe records retained in the prospective namespace.
+- Historical migration and producer cutover not performed.
+- Cloud expenditure: EUR 0.
+
+### E7 operational checkpoint and export safeguards
+
+- Reusable pristine-checkpoint preparation implemented and verified.
+- Existing committed checkpoints preserved.
+- Exact acceptance-tenant identities registered before publication.
+- Registered acceptance snapshots excluded from operational exports.
+- Spring lifecycle restoration and duplicate suppression verified.
+- Java regression: 271 passed across the full suite and targeted corrective rerun.
+- Combined failures, errors and skipped tests: zero.
+- Previously unverified historical snapshots remain preserved.
+- Cloud expenditure: EUR 0.
+
+### E7 consolidated regression results
+
+| Language | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| C# | 406 | 0 | 0 |
+| Python | 151 | 0 | 0 |
+| Java | 271 | 0 | 0 |
+| Total | 828 | 0 | 0 |
+
+- Release build passed with zero warnings and errors.
+- Java results combine the full suite and targeted corrective rerun.
+- Spring recovery, checkpoint preparation and cross-language rebuild verified.
+- Registered acceptance identities excluded from operational exports.
+- Historical migration and production cutover not performed.
+- Final historical disposition and delivery closure remain pending.
+- Cloud expenditure: EUR 0.
+
+### E7 fail-closed operational snapshot admission
+
+- Explicit tenant admission with default exclusion of unverified snapshots.
+- Registered acceptance identities override operational admission.
+- Live Spring recovery, deduplication and raw snapshot preservation verified.
+- Operational CLI export verified.
+- Targeted acceptance: 9 passed, zero failures, errors or skips.
+- Cumulative distinct tests passed across recorded runs: 833.
+- Unverified historical records and residual topics preserved.
+- No historical migration or production cutover performed.
+- Registry authority and durability remain outstanding.
+- Evidence: `docs/architecture/e738-final-disposition.json`.
+- Cloud expenditure: EUR 0.
+
+### E7 durable streaming recovery contract
+
+- Mandatory source and durable changelog retention documented.
+- Independent identity expiration prohibited.
+- Guarded restart and isolated rebuild procedures documented.
+- Historical migration remains prohibited without authoritative history.
+- Recovery-policy regression: 70 passed, zero failures, errors or skips.
+- Policy: `docs/architecture/e738-durable-recovery-policy.md`.
+- Cloud expenditure: EUR 0.
+
+### E7 PostgreSQL tenant classification registry
+
+- Durable append-only tenant classification decisions.
+- Explicit admission and revocation.
+- Permanent acceptance-identity exclusion precedence.
+- Unknown identities remain unclassified.
+- Nine distinct transactional database assertions passed.
+- Acceptance test records rolled back.
+- Three acceptance identities persisted.
+- Zero operational admissions.
+- Dedicated reader authorization and Java export integration pending.
+- Evidence: `docs/architecture/e738-postgres-registry.json`.
+- Cloud expenditure: EUR 0.
+
+### E7 authoritative PostgreSQL snapshot export
+
+- PostgreSQL-backed tenant classification through JDBC.
+- Dedicated restricted database reader.
+- Unauthorized history access and classification writes denied.
+- Registry unavailability fails closed.
+- Exact registry inventory preserved across PostgreSQL restart.
+- Authoritative CLI verified against live Kafka.
+- Initial argument-ordering defect corrected.
+- Corrected targeted Java acceptance: 11 passed.
+- Local credentials encrypted and excluded from version control.
+- Historical migration and production cutover remain unauthorized.
+- Evidence: `docs/architecture/e738-authoritative-registry.json`.
+- Cloud expenditure: EUR 0.
+
+### E7 authoritative admission enforcement
+
+- PostgreSQL is the operational export authority.
+- File-backed operational export removed.
+- Acceptance registration committed before event publication.
+- Separate acceptance registrar and restricted reader.
+- Registrar privilege isolation verified.
+- Four registered acceptance identities; zero operational admissions.
+- Live Spring restoration, exclusion and deduplication verified.
+- Targeted acceptance: 15 passed; zero failures, errors or skips.
+- Evidence: `docs/architecture/e738-authoritative-boundary.json`.
+- Cloud expenditure: EUR 0.
+
+### E7.3.8 formal acceptance closure
+
+- All six streaming recovery and reconciliation requirements closed.
+- Durable retention and guarded prospective recovery established.
+- PostgreSQL-authoritative admission and acceptance exclusion verified.
+- Historical records preserved without unauthorized migration.
+- Cumulative distinct tests: 839, plus nine database assertions.
+- Final clean cross-language regression remains required under E7.4.
+- Closure evidence: `docs/architecture/e738-formal-closure.json`.
+- Cloud expenditure: EUR 0.
+
+### E7.4 publisher regression correction
+
+- Non-stream ingestion requests retain their PostgreSQL publication path.
+- Complete C# regression: 406 tests passed.
+- Zero failed or skipped tests.
+- Final Python and Java regression pending.
+
+
+### E7.4 - Final clean regression: CLOSED
+
+- C# Release build and complete corrected regression: 406 passed.
+- Python complete regression: 151 passed.
+- Java single clean Maven verification: 282 passed.
+- Total: 839 passing tests; zero failures, errors or skips.
+- Nine separate PostgreSQL registry assertions previously verified.
+- Initial C# failures retained in regression correction evidence.
+- Publisher correction commit: 3ca7f1de96b5e8c13565a0142a146e09c85dd1ad.
+- Original inference termination root cause remains unproven.
+- Validation is local; historical completeness and production cutover are not established.
+- Cloud expenditure: EUR 0.
+- E7.4 CLOSED; E7 pull-request merge remains pending.
+- Evidence: docs/architecture/e74-final-clean-regression.json
+
+
+### E7 - Kafka and Kafka Streams integration: implementation CLOSED
+
+- E7.1, E7.2, E7.3 and E7.4 acceptance completed.
+- E7.3.8: all six requirements closed.
+- Kafka 4.1.1 and Kafka Streams exactly-once processing.
+- Durable document publication journal and crash recovery.
+- Event identity, ordering, reconciliation and dead-letter handling.
+- Tenant analytics, transactional recovery and state restoration.
+- Prospective v2 generation with PostgreSQL-authoritative tenant admission.
+- Final regression: 839 tests passed (406 C#, 151 Python, 282 Java).
+- Nine separate PostgreSQL registry assertions passed.
+- Zero failed, errored or skipped tests.
+- CR-016: CLOSED.
+- Historical completeness, historical migration and production cutover are not established or authorized.
+- Original inference termination root cause remains unproven.
+- Cloud expenditure: EUR 0.
+- Integration closure requires successful PR merge into main.
+- Evidence: docs/architecture/e7-formal-closure.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
