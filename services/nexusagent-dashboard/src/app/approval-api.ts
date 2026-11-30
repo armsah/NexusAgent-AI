@@ -83,6 +83,51 @@ export class ApprovalApi {
     );
   }
 
+  discover(workflowId: string) {
+    if (!isWorkflowId(workflowId)) {
+      throw new Error('Invalid workflow UUID.');
+    }
+
+    return this.http.get<unknown>(
+      `/api/dashboard/workflows/${workflowId}/approvals`
+    ).pipe(
+      timeout(15000),
+      map(value => {
+        if (!Array.isArray(value) || value.length > 100) {
+          throw new Error('Invalid approval discovery response.');
+        }
+
+        const approvals = value.map(item => {
+          if (
+            !item || typeof item !== 'object' ||
+            typeof item.approvalId !== 'string'
+          ) {
+            throw new Error('Invalid approval identity.');
+          }
+
+          const approval = decodeApproval(item, item.approvalId);
+
+          if (
+            approval.workflowId.toLowerCase() !==
+              workflowId.toLowerCase()
+          ) {
+            throw new Error('Approval workflow mismatch.');
+          }
+
+          return approval;
+        });
+
+        const ids = approvals.map(a => a.approvalId.toLowerCase());
+
+        if (new Set(ids).size !== ids.length) {
+          throw new Error('Duplicate approval identities.');
+        }
+
+        return approvals;
+      })
+    );
+  }
+
   get(id: string) {
     if (!isWorkflowId(id)) {
       throw new Error('Invalid approval UUID.');

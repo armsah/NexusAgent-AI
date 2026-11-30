@@ -11,6 +11,37 @@
       Inspect the action and payload digest before deciding.
     </p>
 
+    @if (workflowId()) {
+      <h3>Workflow approvals</h3>
+
+      <button type="button"
+              [disabled]="discovering() || busy()"
+              (click)="refreshDiscovery()">
+        Refresh workflow approvals
+      </button>
+
+      @if (discovering()) {
+        <p role="status">Retrieving workflow approvals...</p>
+      } @else if (discoveryError()) {
+        <p role="alert">{{ discoveryError() }}</p>
+      } @else if (discovered().length === 0) {
+        <p>No workflow approvals found.</p>
+      } @else {
+        <ul>
+          @for (item of discovered(); track item.approvalId) {
+            <li>
+              <p>{{ item.toolName }} - {{ item.status }}</p>
+              <button type="button"
+                      [disabled]="busy()"
+                      (click)="selectApproval(item.approvalId)">
+                Inspect {{ item.approvalId }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+
     <form (ngSubmit)="inspect()">
       <label for="approval-id">Approval UUID</label>
       <input id="approval-id"

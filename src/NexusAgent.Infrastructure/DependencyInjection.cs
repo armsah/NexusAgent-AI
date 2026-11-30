@@ -116,6 +116,7 @@ public static class DependencyInjection
         services.AddScoped<PublishedDocumentIndexProcessor>();
         services.AddScoped<NexusAgent.Application.Agents.IDurableAgentExecutionStore, NexusAgent.Infrastructure.Persistence.Agents.PostgresAgentExecutionStore>();
         services.AddScoped<NexusAgent.Application.Approvals.IApprovalStore, NexusAgent.Infrastructure.Persistence.Agents.PostgresApprovalStore>();
+        services.AddScoped<NexusAgent.Application.Approvals.IWorkflowApprovalDiscovery, NexusAgent.Infrastructure.Persistence.Agents.PostgresApprovalStore>();
         services.AddScoped<IWorkflowRepository, WorkflowRepository>();
         services.AddScoped<IKnowledgeDocumentRepository, KnowledgeDocumentRepository>();
         services.AddScoped<IDocumentIngestionEventPublisher, PostgresDocumentIngestionEventPublisher>();

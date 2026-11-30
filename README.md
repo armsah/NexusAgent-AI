@@ -723,6 +723,16 @@ Angular production build and 40 tests passed.
 Workflow execution controls and live endpoint/browser acceptance
 remain open. Production authentication remains assigned to E10.
 
+### E9.3 - Workflow approval discovery
+
+The dashboard discovers approvals associated with the selected
+workflow through a tenant-, requester- and workflow-scoped
+PostgreSQL query. Discovery is limited to 100 records and remains
+subject to the local approval capability gate.
+
+Backend and Angular builds passed, together with 45 Angular tests.
+Live decision acceptance and workflow execution integration remain open.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

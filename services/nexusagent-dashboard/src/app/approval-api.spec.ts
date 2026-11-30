@@ -88,6 +88,57 @@ describe('ApprovalApi', () => {
 
   afterEach(() => http.verify());
 
+  it('discovers workflow-bound approvals', () => {
+    api.discover(valid.workflowId).subscribe(value => {
+      expect(value.length).toBe(1);
+      expect(value[0].approvalId).toBe(id);
+    });
+
+    http.expectOne(
+      `/api/dashboard/workflows/${valid.workflowId}/approvals`
+    ).flush([valid]);
+  });
+
+  it('accepts an empty discovery result', () => {
+    api.discover(valid.workflowId).subscribe(value =>
+      expect(value).toEqual([])
+    );
+
+    http.expectOne(
+      `/api/dashboard/workflows/${valid.workflowId}/approvals`
+    ).flush([]);
+  });
+
+  it('rejects approvals belonging to another workflow', () => {
+    api.discover(id).subscribe({
+      next: () => { throw new Error('Unexpected success'); },
+      error: error => expect(error.message).toContain(
+        'Approval workflow mismatch'
+      )
+    });
+
+    http.expectOne(
+      `/api/dashboard/workflows/${id}/approvals`
+    ).flush([valid]);
+  });
+
+  it('rejects duplicate approval identities', () => {
+    api.discover(valid.workflowId).subscribe({
+      next: () => { throw new Error('Unexpected success'); },
+      error: error => expect(error.message).toContain(
+        'Duplicate approval identities'
+      )
+    });
+
+    http.expectOne(
+      `/api/dashboard/workflows/${valid.workflowId}/approvals`
+    ).flush([valid, valid]);
+  });
+
+  it('rejects invalid discovery identifiers', () => {
+    expect(() => api.discover('../invalid')).toThrow();
+  });
+
   it('reads the capability', () => {
     api.capability().subscribe(value => expect(value).toBe(false));
 

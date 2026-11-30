@@ -78,6 +78,43 @@ public static class DashboardApprovalEndpoints
             (HttpContext context) =>
                 Results.Ok(new { enabled = Enabled(context) }));
 
+        app.MapGet(
+            "/api/dashboard/workflows/{workflowId:guid}/approvals",
+            async (
+                Guid workflowId,
+                HttpContext context,
+                IWorkflowApprovalDiscovery discovery,
+                IApprovalStore store,
+                CancellationToken cancellationToken) =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+
+                if (!Enabled(context))
+                    return Results.NotFound();
+
+                var ids = await discovery.FindAsync(
+                    workflowId,
+                    Tenant,
+                    "local-developer",
+                    cancellationToken);
+
+                var approvals = new List<object>();
+
+                foreach (var id in ids)
+                {
+                    var approval = await store.GetAsync(
+                        id, cancellationToken);
+
+                    if (Visible(approval) &&
+                        approval!.WorkflowId == workflowId)
+                    {
+                        approvals.Add(Project(approval));
+                    }
+                }
+
+                return Results.Ok(approvals);
+            });
+
         app.MapGet("/api/dashboard/approvals/{id:guid}",
             async (
                 Guid id,

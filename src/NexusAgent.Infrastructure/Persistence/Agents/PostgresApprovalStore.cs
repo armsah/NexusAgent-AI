@@ -5,7 +5,7 @@ using NexusAgent.Domain.Workflows;
 namespace NexusAgent.Infrastructure.Persistence.Agents;
 
 public sealed class PostgresApprovalStore(
-    NexusAgentDbContext db) : IApprovalStore, IWorkflowToolExecutionStore
+    NexusAgentDbContext db) : IApprovalStore, IWorkflowToolExecutionStore, IWorkflowApprovalDiscovery
 {
     public async Task<ApprovalRequest?> GetAsync(
         Guid approvalId,
@@ -318,5 +318,35 @@ public sealed class PostgresApprovalStore(
               AND payload_digest = {action.PayloadDigest}
               AND status = 'Executing'
             """, cancellationToken) == 1;
+    }
+
+    public async Task<IReadOnlyList<Guid>> FindAsync(
+        Guid workflowId,
+        string tenantId,
+        string requesterId,
+        CancellationToken cancellationToken)
+    {
+        if (workflowId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(tenantId) ||
+            string.IsNullOrWhiteSpace(requesterId))
+        {
+            return Array.Empty<Guid>();
+        }
+
+        return await db.AgentApprovals
+            .AsNoTracking()
+            .Where(a =>
+                a.WorkflowId == workflowId &&
+                a.TenantId == tenantId &&
+                a.RequesterId == requesterId &&
+                db.Workflows.Any(w =>
+                    w.Id == workflowId &&
+                    w.TenantId == tenantId &&
+                    w.RequesterId == requesterId))
+            .OrderByDescending(a => a.CreatedAt)
+            .ThenBy(a => a.Id)
+            .Take(100)
+            .Select(a => a.Id)
+            .ToListAsync(cancellationToken);
     }
 }
