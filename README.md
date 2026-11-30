@@ -767,6 +767,19 @@ Dashboard approval routes are registered exclusively in Development.
 Production and Staging business-endpoint exclusion tests passed.
 Existing runtime approval capability checks remain intact.
 
+
+### E9 - Regression and dependency assessment
+
+- Verified test inventory: 968.
+- C# 406, Python 151, Java 338, Angular 57.
+- Previously verified Playwright browser tests: 16.
+- Production and Staging endpoint exclusion regression passed.
+- Java MongoDB acceptance cleanup verified.
+- Production dependency audit: zero reported vulnerabilities.
+- Development-inclusive moderate findings: 16.
+- Execution selection now preserves state across same-workflow refreshes.
+- Positive live approval, cancellation, dashboard cleanup and formal integration remain open.
+- Cloud expenditure: EUR 0.
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

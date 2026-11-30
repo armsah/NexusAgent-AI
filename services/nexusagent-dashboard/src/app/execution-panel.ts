@@ -21,6 +21,7 @@ import { Workflow } from './workflow-api';
   styleUrl: './approval-panel.scss'
 })
 export class ExecutionPanel {
+  private lastSelectedWorkflowId: string | null = null;
   readonly workflow = input<Workflow | null>(null);
 
   private readonly api = inject(ExecutionApi);
@@ -62,7 +63,9 @@ export class ExecutionPanel {
     ).subscribe();
 
     effect(() => {
-      this.workflow()?.id;
+      const selectedId = this.workflow()?.id ?? null;
+      if (selectedId === this.lastSelectedWorkflowId) return;
+      this.lastSelectedWorkflowId = selectedId;
       this.selection.next(null);
       this.state.set(null);
       this.result.set(null);

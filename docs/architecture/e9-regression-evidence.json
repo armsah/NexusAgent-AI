@@ -1,0 +1,22 @@
+{
+    "stage":  "E9",
+    "status":  "REGRESSION_AND_DEPENDENCY_ASSESSMENT_PASSED",
+    "backendSourceCommit":  "a33f876843f1969b69a78e658c184e90497d7475",
+    "recordedAtUtc":  "2026-11-30T19:07:31.5357255+00:00",
+    "csharpTestsPassed":  406,
+    "pythonTestsPassed":  151,
+    "javaTestsPassed":  338,
+    "angularTestsPassed":  57,
+    "previouslyVerifiedBrowserTestsPassed":  16,
+    "verifiedTestInventory":  968,
+    "javaMongoCleanupVerified":  true,
+    "productionSecurityRegressionPassed":  true,
+    "stableWorkflowSelectionCorrection":  true,
+    "stableWorkflowSelectionDedicatedTestPassed":  false,
+    "liveApprovalAcceptancePassed":  false,
+    "liveCancellationAcceptancePassed":  false,
+    "dashboardSyntheticCleanupVerified":  false,
+    "browserRegressionAfterLatestChangePassed":  false,
+    "formalClosure":  false,
+    "cloudExpenditureEur":  0
+}
