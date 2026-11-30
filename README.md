@@ -974,6 +974,28 @@ acceptance remain outstanding.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.2 authenticated hybrid retrieval and shared-principal isolation
+
+- Real Production JWT authentication and PostgreSQL/pgvector retrieval.
+- Semantic-only positive control and lexical negative control verified.
+- Cross-tenant and cross-requester hybrid retrieval rejected.
+- Explicit shared-principal metadata, content, lexical, hybrid and
+  grounded citation access verified.
+- Cross-tenant sharing rejected.
+- ACL revocation enforced across subsequent retrieval requests.
+- Stale vector and deleted-document exclusion verified.
+- Targeted regression: 91/91 passed.
+- Verified distinct test inventory: 992.
+
+Deterministic embeddings and directly seeded vector/ACL fixtures were
+used. Live embedding inference, public ACL management, shared-principal
+mutation policy and asynchronous indexing were not validated here.
+
+Production Kestrel request-size acceptance remains pending.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

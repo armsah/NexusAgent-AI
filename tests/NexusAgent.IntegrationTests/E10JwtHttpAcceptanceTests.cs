@@ -970,6 +970,337 @@ public sealed class E10JwtHttpAcceptanceTests
                 Assert.Equal(documentText,
                     await unchangedContent.Content.ReadAsStringAsync());
 
+                // Keep the original lexical acceptance host unchanged.
+                // Only the embedding provider is substituted in this
+                // additional Production application host.
+                using var hybridFactory =
+                    databaseFactory.WithWebHostBuilder(builder =>
+                    {
+                        builder.ConfigureServices(services =>
+                        {
+                            services.AddSingleton<
+                                NexusAgent.Application.Search.ITextEmbeddingProvider>(
+                                    new E10AcceptanceEmbeddingProvider());
+                        });
+                    });
+
+                using var hybridClient = hybridFactory.CreateClient(
+                    new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+                    {
+                        BaseAddress = new Uri("https://localhost"),
+                        AllowAutoRedirect = false
+                    });
+
+                var embeddingProvider =
+                    new E10AcceptanceEmbeddingProvider();
+
+                var embedding = await embeddingProvider.EmbedAsync(
+                    searchTerm);
+
+                var vectorLiteral = "[" +
+                    string.Join(",", embedding.Select(
+                        value => value.ToString(
+                            System.Globalization.CultureInfo.InvariantCulture))) +
+                    "]";
+
+                await using (var vector = database.CreateCommand())
+                {
+                    vector.CommandText = """
+                        INSERT INTO document_vector_indexes
+                            (document_id, tenant_id, content_version,
+                             embedding_model, embedding, indexed_at)
+                        VALUES
+                            (@id, @tenant, 1, @model,
+                             CAST(@embedding AS vector), CURRENT_TIMESTAMP)
+                        ON CONFLICT (document_id)
+                        DO UPDATE SET
+                            tenant_id = EXCLUDED.tenant_id,
+                            content_version = EXCLUDED.content_version,
+                            embedding_model = EXCLUDED.embedding_model,
+                            embedding = EXCLUDED.embedding,
+                            indexed_at = EXCLUDED.indexed_at
+                        """;
+
+                    vector.Parameters.AddWithValue("id", documentId);
+                    vector.Parameters.AddWithValue("tenant", fixtureTenant);
+                    vector.Parameters.AddWithValue(
+                        "model", embeddingProvider.ModelId);
+                    vector.Parameters.AddWithValue(
+                        "embedding", vectorLiteral);
+
+                    await vector.ExecuteNonQueryAsync();
+                }
+
+                async Task<Guid[]> HybridSearch(
+                    string token,
+                    string query)
+                {
+                    using var request = new HttpRequestMessage(
+                        HttpMethod.Get,
+                        "/api/search/documents?query=" +
+                        Uri.EscapeDataString(query));
+
+                    request.Headers.Authorization =
+                        new AuthenticationHeaderValue("Bearer", token);
+
+                    request.Headers.Add(
+                        "X-Tenant-Id", fixtureTenant);
+
+                    request.Headers.Add(
+                        "X-Requester-Id", fixtureRequester);
+
+                    using var response =
+                        await hybridClient.SendAsync(request);
+
+                    Assert.Equal(
+                        HttpStatusCode.OK, response.StatusCode);
+
+                    using var json =
+                        System.Text.Json.JsonDocument.Parse(
+                            await response.Content.ReadAsStringAsync());
+
+                    Assert.Equal(
+                        "hybrid",
+                        json.RootElement.GetProperty("mode").GetString());
+
+                    return json.RootElement
+                        .GetProperty("results")
+                        .EnumerateArray()
+                        .Select(item =>
+                            item.GetProperty("id").GetGuid())
+                        .ToArray();
+                }
+
+                // This query has no lexical match in the fixture.
+                // Its positive result must come from the vector branch.
+                var semanticOnlyQuery =
+                    "semantic" + Guid.NewGuid().ToString("N");
+
+
+                using (var lexicalOnlyRequest =
+                    await SendDocumentRequest(
+                        HttpMethod.Get,
+                        "/api/search/documents?query=" +
+                            Uri.EscapeDataString(semanticOnlyQuery),
+                        ownerToken))
+                {
+                    Assert.Equal(
+                        HttpStatusCode.OK,
+                        lexicalOnlyRequest.StatusCode);
+
+                    using var lexicalOnlyJson =
+                        System.Text.Json.JsonDocument.Parse(
+                            await lexicalOnlyRequest.Content
+                                .ReadAsStringAsync());
+
+                    Assert.Empty(
+                        lexicalOnlyJson.RootElement
+                            .GetProperty("results")
+                            .EnumerateArray());
+                }
+
+                Assert.Equal(
+                    new[] { documentId },
+                    await HybridSearch(
+                        ownerToken, semanticOnlyQuery));
+
+                Assert.Equal(
+                    new[] { documentId },
+                    await HybridSearch(ownerToken, searchTerm));
+
+                Assert.Empty(await HybridSearch(
+                    foreignTenantToken, semanticOnlyQuery));
+
+                Assert.Empty(await HybridSearch(
+                    foreignRequesterToken, semanticOnlyQuery));
+
+                Assert.Empty(await HybridSearch(
+                    foreignTenantToken, searchTerm));
+
+                Assert.Empty(await HybridSearch(
+                    foreignRequesterToken, searchTerm));
+
+                // Explicitly share the fixture with a distinct principal.
+                // Direct SQL is used only to establish deterministic ACL
+                // state, not to simulate a public ACL management endpoint.
+                const string sharedPrincipal = "shared-reader";
+
+                var sharedToken = Token(
+                    tenant: fixtureTenant,
+                    requester: sharedPrincipal);
+
+                var foreignSharedToken = Token(
+                    tenant: fixtureTenant + "-foreign",
+                    requester: sharedPrincipal);
+
+                async Task SetFixtureAcl(string[] principals)
+                {
+                    await using var acl = database.CreateCommand();
+
+                    acl.CommandText = """
+                        UPDATE knowledge_documents
+                        SET allowed_principal_ids = @principals
+                        WHERE id = @id
+                          AND tenant_id = @tenant
+                          AND owner_id = @owner
+                        """;
+
+                    acl.Parameters.AddWithValue(
+                        "principals", principals);
+
+                    acl.Parameters.AddWithValue(
+                        "id", documentId);
+
+                    acl.Parameters.AddWithValue(
+                        "tenant", fixtureTenant);
+
+                    acl.Parameters.AddWithValue(
+                        "owner", fixtureRequester);
+
+                    Assert.Equal(
+                        1, await acl.ExecuteNonQueryAsync());
+                }
+
+                // Verify absence of implicit same-tenant access.
+                Assert.Empty(await HybridSearch(
+                    sharedToken, semanticOnlyQuery));
+
+                await SetFixtureAcl(
+                    new[] { fixtureRequester, sharedPrincipal });
+
+                try
+                {
+                    using var sharedMetadata =
+                        await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath,
+                            sharedToken);
+
+                    Assert.Equal(
+                        HttpStatusCode.OK,
+                        sharedMetadata.StatusCode);
+
+                    using var sharedContent =
+                        await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath + "/content",
+                            sharedToken);
+
+                    Assert.Equal(
+                        HttpStatusCode.OK,
+                        sharedContent.StatusCode);
+
+                    Assert.Equal(
+                        documentText,
+                        await sharedContent.Content.ReadAsStringAsync());
+
+                    Assert.Equal(
+                        new[] { documentId },
+                        await Search(sharedToken));
+
+                    Assert.Equal(
+                        new[] { documentId },
+                        await HybridSearch(
+                            sharedToken, semanticOnlyQuery));
+
+                    Assert.Contains(
+                        documentId,
+                        await GroundedSources(sharedToken, false));
+
+                    // Sharing does not cross tenant boundaries.
+                    Assert.Empty(await HybridSearch(
+                        foreignSharedToken, semanticOnlyQuery));
+
+                    Assert.Empty(await Search(foreignSharedToken));
+
+                    Assert.Empty(await GroundedSources(
+                        foreignSharedToken, true));
+
+                    using var foreignSharedRead =
+                        await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath,
+                            foreignSharedToken);
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound,
+                        foreignSharedRead.StatusCode);
+
+                    // Other principals remain unauthorized.
+                    Assert.Empty(await HybridSearch(
+                        foreignRequesterToken, semanticOnlyQuery));
+                }
+                finally
+                {
+                    await SetFixtureAcl(
+                        new[] { fixtureRequester });
+                }
+
+                // Revocation must apply immediately to subsequent
+                // metadata, content and retrieval requests.
+                foreach (var suffix in new[] { "", "/content" })
+                {
+                    using var revoked =
+                        await SendDocumentRequest(
+                            HttpMethod.Get,
+                            documentPath + suffix,
+                            sharedToken);
+
+                    Assert.Equal(
+                        HttpStatusCode.NotFound,
+                        revoked.StatusCode);
+                }
+
+                Assert.Empty(await Search(sharedToken));
+
+                Assert.Empty(await HybridSearch(
+                    sharedToken, semanticOnlyQuery));
+
+                Assert.Empty(await GroundedSources(
+                    sharedToken, true));
+
+                Assert.Equal(
+                    new[] { documentId },
+                    await HybridSearch(
+                        ownerToken, semanticOnlyQuery));
+
+                // Stale vectors must not participate in retrieval.
+                async Task SetVectorVersion(int version)
+                {
+                    await using var command = database.CreateCommand();
+
+                    command.CommandText = """
+                        UPDATE document_vector_indexes
+                        SET content_version = @version
+                        WHERE document_id = @id
+                          AND tenant_id = @tenant
+                        """;
+
+                    command.Parameters.AddWithValue(
+                        "version", version);
+
+                    command.Parameters.AddWithValue(
+                        "id", documentId);
+
+                    command.Parameters.AddWithValue(
+                        "tenant", fixtureTenant);
+
+                    Assert.Equal(
+                        1, await command.ExecuteNonQueryAsync());
+                }
+
+                await SetVectorVersion(2);
+
+                Assert.Empty(await HybridSearch(
+                    ownerToken, semanticOnlyQuery));
+
+                await SetVectorVersion(1);
+
+                Assert.Equal(
+                    new[] { documentId },
+                    await HybridSearch(
+                        ownerToken, semanticOnlyQuery));
+
                 // Explicit owner deletion must succeed.
                 using var ownerDelete = await SendDocumentRequest(
                     HttpMethod.Delete,
@@ -978,6 +1309,9 @@ public sealed class E10JwtHttpAcceptanceTests
                     JsonBody(new { expectedVersion = 1 }));
 
                 Assert.Equal(HttpStatusCode.OK, ownerDelete.StatusCode);
+
+                Assert.Empty(await HybridSearch(
+                    ownerToken, semanticOnlyQuery));
 
                 Assert.Empty(await Search(ownerToken));
 
