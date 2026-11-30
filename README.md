@@ -680,6 +680,25 @@ required before operational cutover.
 - Evidence: docs/architecture/e92-browser-acceptance.json
 - Cloud expenditure: EUR 0.
 
+
+### E9.2 - Formal workflow API and monitoring closure
+
+- E9.2 CLOSED within the local workflow API and browser-monitoring scope.
+- Actual browser workflow creation and PostgreSQL persistence verified.
+- Actual workflow retrieval, polling, cancellation and HTTP 404 handling verified.
+- Terminal polling, non-overlapping requests, selection cancellation and duplicate submission guards verified with controlled browser HTTP responses.
+- Angular tests: 27 passed; browser tests: 12 passed.
+- Total frontend tests: 39; cumulative distinct tests: 934.
+- Zero failures, skipped or flaky tests.
+- Production Angular build and high-severity dependency audit gate passed.
+- Client-side duplicate submission prevention does not establish server-side creation idempotency.
+- Synthetic workflow cleanup remains pending.
+- E9.3 governed approval implementation remains OPEN.
+- Production authentication remains assigned to E10.
+- Full cross-language regression and main integration remain pending.
+- Evidence: docs/architecture/e92-formal-closure.json
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

@@ -20,7 +20,7 @@ execution monitoring, approval decisions and failure inspection.
 | Stage | Deliverable | Status |
 |---|---|---|
 | E9.1 | Angular workspace, build, dependency audit and test runner | CLOSED |
-| E9.2 | Typed API contracts and HTTP integration | OPEN |
+| E9.2 | Typed API contracts and HTTP integration | CLOSED |
 | E9.3 | Workflow monitoring, execution details and approval interface | OPEN |
 | E9.4 | Error handling, accessibility and responsive presentation | OPEN |
 | E9.5 | Automated frontend acceptance and formal integration | OPEN |
