@@ -417,6 +417,21 @@ required before operational cutover.
 - Evidence: `docs/architecture/e738-postgres-registry.json`.
 - Cloud expenditure: EUR 0.
 
+### E7 authoritative PostgreSQL snapshot export
+
+- PostgreSQL-backed tenant classification through JDBC.
+- Dedicated restricted database reader.
+- Unauthorized history access and classification writes denied.
+- Registry unavailability fails closed.
+- Exact registry inventory preserved across PostgreSQL restart.
+- Authoritative CLI verified against live Kafka.
+- Initial argument-ordering defect corrected.
+- Corrected targeted Java acceptance: 11 passed.
+- Local credentials encrypted and excluded from version control.
+- Historical migration and production cutover remain unauthorized.
+- Evidence: `docs/architecture/e738-authoritative-registry.json`.
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
