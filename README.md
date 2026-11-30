@@ -581,6 +581,19 @@ required before operational cutover.
 - Kafka-offset monotonicity and distributed atomicity are not claimed.
 - Evidence: docs/architecture/e83-source-version-protection.json
 
+
+### E8.4 - Full regression acceptance
+
+- C# Release regression: 406 tests passed.
+- Python regression: 151 tests passed.
+- Java single clean Maven verification: 338 tests passed.
+- Total: 895 tests passed, zero failures, errors or skips.
+- MongoDB isolated acceptance cleanup verified.
+- Prior E7 SQL and E8.1 MongoDB assertions recorded separately.
+- Formal E8 closure and main-branch integration remain pending.
+- No production cutover or historical completeness claim.
+- Evidence: docs/architecture/e84-final-regression.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
