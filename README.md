@@ -463,6 +463,22 @@ required before operational cutover.
 - Zero failed or skipped tests.
 - Final Python and Java regression pending.
 
+
+### E7.4 - Final clean regression: CLOSED
+
+- C# Release build and complete corrected regression: 406 passed.
+- Python complete regression: 151 passed.
+- Java single clean Maven verification: 282 passed.
+- Total: 839 passing tests; zero failures, errors or skips.
+- Nine separate PostgreSQL registry assertions previously verified.
+- Initial C# failures retained in regression correction evidence.
+- Publisher correction commit: 3ca7f1de96b5e8c13565a0142a146e09c85dd1ad.
+- Original inference termination root cause remains unproven.
+- Validation is local; historical completeness and production cutover are not established.
+- Cloud expenditure: EUR 0.
+- E7.4 CLOSED; E7 pull-request merge remains pending.
+- Evidence: docs/architecture/e74-final-clean-regression.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

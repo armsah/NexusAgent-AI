@@ -101,7 +101,7 @@ Remaining mandatory E7.3.8 gates: E738-02 through E738-06.
 
 ## E7.3.8 formal closure
 
-**Status: CLOSED — six of six requirements.**
+**Status: CLOSED â€” six of six requirements.**
 
 ### E738-04
 
@@ -148,3 +148,18 @@ That sequencing deviation is recorded. E7.4 requires a new clean
 regression after this closure.
 
 E7 remains OPEN until E7.4 succeeds and the feature is merged.
+
+### E7.4 - Final clean regression: CLOSED
+
+- C# Release build and complete corrected regression: 406 passed.
+- Python complete regression: 151 passed.
+- Java single clean Maven verification: 282 passed.
+- Total: 839 passing tests; zero failures, errors or skips.
+- Nine separate PostgreSQL registry assertions previously verified.
+- Initial C# failures retained in regression correction evidence.
+- Publisher correction commit: 3ca7f1de96b5e8c13565a0142a146e09c85dd1ad.
+- Original inference termination root cause remains unproven.
+- Validation is local; historical completeness and production cutover are not established.
+- Cloud expenditure: EUR 0.
+- E7.4 CLOSED; E7 pull-request merge remains pending.
+- Evidence: docs/architecture/e74-final-clean-regression.json
