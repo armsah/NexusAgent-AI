@@ -1,0 +1,23 @@
+{
+    "stage":  "E8.1",
+    "status":  "CLOSED",
+    "infrastructureCommit":  "3ae0426161373fdecb2a70fa3258baf5e41c4cdd",
+    "mongoDriverVersion":  "5.5.2",
+    "infrastructureAssertionsPassed":  9,
+    "javaUnitTestsPassed":  10,
+    "javaLiveTestsPassed":  10,
+    "failures":  0,
+    "errors":  0,
+    "skipped":  0,
+    "immutableRepositorySemantics":  true,
+    "tenantScopedLookup":  true,
+    "concurrentReplayVerified":  true,
+    "acceptanceCleanupPassed":  true,
+    "postgresRemainsAuthoritative":  true,
+    "operationalAuthorizationPending":  true,
+    "analyticsSynchronizationPending":  true,
+    "fullRegressionPending":  true,
+    "cloudExpenditureEUR":  0,
+    "logSha256":  "B32EE85C396B9ADE0455895F6788C5C6233C9189E60302B8FA65F8C3845F3302",
+    "verifiedAtUtc":  "2026-11-30T14:36:34.9394738Z"
+}

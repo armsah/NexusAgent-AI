@@ -505,6 +505,118 @@ required before operational cutover.
 - Integration CLOSED: PR #13 merged into main on 2026-11-30.
 - Evidence: docs/architecture/e7-formal-closure.json
 
+
+### E8 - MongoDB/NoSQL persistence: OPEN
+
+- E8.1 infrastructure verified: digest-pinned MongoDB 8.0, authentication, persistent volume and restricted application role.
+- Tenant analytics and agent artifact collections have schema validation and unique compound indexes.
+- Nine live acceptance assertions, restart persistence and isolated acceptance cleanup passed.
+- Java synchronous MongoDB driver integrated; compilation passed.
+- Java repository acceptance passed: 20/20 tests.
+- PostgreSQL remains authoritative.
+- Evidence: docs/architecture/e81-mongodb-foundation.json
+- Cloud expenditure: EUR 0.
+
+
+### E8.1 - MongoDB persistence foundation: CLOSED
+
+- Nine infrastructure assertions and 20 Java repository tests passed.
+- Tenant-scoped artifact lookup, payload integrity verification and bounded payload size.
+- Immutable repository insert-or-verify semantics.
+- Identical replay accepted; conflicting replay rejected.
+- Concurrent duplicate suppression and client reconnection verified.
+- Authentication and deletion restrictions verified.
+- Acceptance records cleaned using administrative credentials.
+- Operational authorization and analytics synchronization remain E8.2-E8.3 scope.
+- Evidence: docs/architecture/e81-java-persistence.json
+
+
+### E8.2-E8.3 - Governed NoSQL persistence
+
+- Database-level immutable artifact permissions and strict payload validation.
+- PostgreSQL-authoritative tenant admission and fail-closed artifact access.
+- Durable MongoDB tenant analytics reconciliation from committed v2 snapshots.
+- Replay-safe replacement, integrity verification and stale-read rejection.
+- Retained projections cannot independently establish operational authorization.
+- 38 targeted Java tests passed, including 18 new tests.
+- Live nonempty cross-system acceptance and full regression remain mandatory.
+- PostgreSQL remains authoritative; historical completeness is not claimed.
+- Evidence: docs/architecture/e82-e83-governed-persistence.json
+
+
+### E8.3 - Corrected cross-system acceptance
+
+- Initial acceptance exposed two stale-projection comparison errors.
+- JSON numeric representations normalized without coercing strings to numbers.
+- Actual changed values and stale projections remain rejected.
+- All 46 targeted persistence tests passed.
+- Actual operational projections observed: 0.
+- Isolated nonempty reconstruction, replay and independent-writer repair passed.
+- Cumulative distinct tests: 885.
+- Distributed monotonic writes and production cutover are not established.
+- Evidence: docs/architecture/e83-cross-system-acceptance.json
+
+
+### E8.3 - Projection concurrency acceptance
+
+- Optimistic revision-based compare-and-set protection.
+- Concurrent insertion conflicts require reconciliation retry.
+- Stale observed revisions cannot overwrite a newer committed revision.
+- Independent MongoDB client conflict acceptance passed.
+- Projection identity and revision advancement verified.
+- 48 targeted persistence tests passed; cumulative distinct tests: 887.
+- Revision control does not establish Kafka source-offset monotonicity.
+- Distributed atomicity and nonempty operational acceptance remain unverified.
+- Evidence: docs/architecture/e83-projection-concurrency.json
+
+
+### E8.3 - Logical source-version protection
+
+- Cumulative acceptedEvents used as the v2 logical source version.
+- Older source versions and conflicting equal-version snapshots rejected.
+- Identical replay accepted without unnecessary projection revision changes.
+- Optimistic revision control protects concurrent modifications.
+- Projection payload and logical source version integrity verified.
+- 56 targeted persistence tests passed; cumulative distinct tests: 895.
+- Kafka-offset monotonicity and distributed atomicity are not claimed.
+- Evidence: docs/architecture/e83-source-version-protection.json
+
+
+### E8.4 - Full regression acceptance
+
+- C# Release regression: 406 tests passed.
+- Python regression: 151 tests passed.
+- Java single clean Maven verification: 338 tests passed.
+- Total: 895 tests passed, zero failures, errors or skips.
+- MongoDB isolated acceptance cleanup verified.
+- Prior E7 SQL and E8.1 MongoDB assertions recorded separately.
+- Full regression accepted; see the formal E8 closure below.
+- No production cutover or historical completeness claim.
+- Evidence: docs/architecture/e84-final-regression.json
+
+
+### E8 - Formal NoSQL persistence closure
+
+- CR-017 CLOSED within the local governed persistence scope.
+- MongoDB immutable agent artifacts and tenant-scoped analytics projections implemented.
+- PostgreSQL remains the authoritative tenant admission registry.
+- Artifact integrity, idempotency, admission checks, optimistic concurrency and logical source-version protection verified.
+- Full regression: 895 tests passed (406 C#, 151 Python, 338 Java).
+- Zero failures, errors or skipped tests.
+- Separate prior infrastructure assertions: 9 PostgreSQL and 9 MongoDB.
+- Actual Kafka/PostgreSQL/MongoDB connectivity verified.
+- Isolated nonempty projection rebuild and replay verified using injected admission authority.
+- Actual operational projection count was zero; nonempty operational acceptance is not established.
+- Kafka-offset monotonicity and distributed atomicity are not established.
+- Historical completeness and production cutover are not claimed.
+- Trusted caller binding remains assigned to E10.
+- Production deployment and recovery validation remain assigned to E14/E15.
+- Main-branch integration pending.
+- Stage-count completion after integration: 9/16 (56.25%).
+- Completion register: 22 CLOSED, 19 OPEN.
+- Evidence: docs/architecture/e8-formal-closure.json
+- Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
