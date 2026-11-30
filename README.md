@@ -761,6 +761,12 @@ and reduced-motion support have been strengthened.
 Formal closure remains conditional on positive live approval
 acceptance, cancellation, full cross-language regression and cleanup.
 
+### E9 - Environment boundary correction
+
+Dashboard approval routes are registered exclusively in Development.
+Production and Staging business-endpoint exclusion tests passed.
+Existing runtime approval capability checks remain intact.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

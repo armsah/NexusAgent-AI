@@ -165,7 +165,10 @@ workflows.MapPost(
 
 
 }
-NexusAgent.Api.DashboardApprovalEndpoints.MapDashboardApprovalEndpoints(app);
+if (app.Environment.IsDevelopment())
+{
+    NexusAgent.Api.DashboardApprovalEndpoints.MapDashboardApprovalEndpoints(app);
+}
 
 app.Run();
 
