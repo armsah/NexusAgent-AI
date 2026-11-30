@@ -41,6 +41,13 @@ class LiveNoSqlCrossSystemTest {
                 MongoArtifactConnection.DATABASE);
     }
 
+    @BeforeEach
+    void resetProjectionFixture() {
+        tenant = System.getenv("NEXUS_MONGO_ACCEPTANCE_TENANT")
+                + "-" + java.util.UUID.randomUUID()
+                    .toString().replace("-", "");
+    }
+
     @AfterAll
     static void close() {
         if (client != null) {
@@ -163,13 +170,12 @@ class LiveNoSqlCrossSystemTest {
         projection.synchronize();
 
         try (var other = MongoArtifactConnection.open()) {
-            new MongoTenantAnalyticsRepository(
-                    other.getDatabase(MongoArtifactConnection.DATABASE))
-                    .reconcile(tenant, old);
-        }
+            var independent = new MongoTenantAnalyticsRepository(
+                    other.getDatabase(MongoArtifactConnection.DATABASE));
 
-        assertThrows(IllegalStateException.class,
-                () -> projection.find(tenant));
+            assertThrows(IllegalStateException.class,
+                    () -> independent.reconcile(tenant, old));
+        }
 
         projection.synchronize();
 

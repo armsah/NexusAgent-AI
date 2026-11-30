@@ -34,6 +34,8 @@ final class MongoTenantAnalyticsRepository {
             throw new IllegalArgumentException("Invalid snapshot");
         }
 
+        long sourceVersion = ProjectionVersionPolicy.version(snapshot);
+
         var payload = new AgentArtifact(
                 tenant, "analytics-v2", "tenant-analytics",
                 snapshot.toString());
@@ -42,6 +44,7 @@ final class MongoTenantAnalyticsRepository {
                 .append("generation", "v2")
                 .append("schemaVersion", 1)
                 .append("historicalCoverageComplete", false)
+                .append("sourceVersion", sourceVersion)
                 .append("payload", payload.payload())
                 .append("payloadSha256", payload.payloadSha256());
 
@@ -68,7 +71,48 @@ final class MongoTenantAnalyticsRepository {
             return;
         }
 
-        replaceObserved(tenant, document, existing);
+        try {
+            var previousPayload = existing.getString("payload");
+
+            var previousArtifact = new AgentArtifact(
+                    tenant, "analytics-v2", "tenant-analytics",
+                    previousPayload);
+
+            if (!previousArtifact.payloadSha256().equals(
+                    existing.getString("payloadSha256"))) {
+                throw new IllegalStateException(
+                        "Existing projection integrity failure");
+            }
+
+            var previous = json.readTree(previousPayload);
+
+            long previousVersion =
+                    ProjectionVersionPolicy.version(previous);
+
+            if (existing.containsKey("sourceVersion")
+                    && !Long.valueOf(previousVersion).equals(
+                            existing.get("sourceVersion"))) {
+                throw new IllegalStateException(
+                        "Existing projection version mismatch");
+            }
+
+            var decision = ProjectionVersionPolicy.evaluate(
+                    previous, snapshot);
+
+            if (decision ==
+                    ProjectionVersionPolicy.Decision.IDENTICAL_REPLAY
+                    && existing.containsKey("sourceVersion")) {
+                return;
+            }
+
+            replaceObserved(tenant, document, existing);
+
+        } catch (RuntimeException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new IllegalStateException(
+                    "Projection version verification failed", ex);
+        }
     }
 
     void replaceObserved(
@@ -136,6 +180,14 @@ final class MongoTenantAnalyticsRepository {
                 || !tenant.equals(snapshot.path("tenantId").asText())
                 || snapshot.path("schemaVersion").asInt(-1) != 1) {
             throw new IllegalStateException("Projection identity failure");
+        }
+
+        long sourceVersion = ProjectionVersionPolicy.version(snapshot);
+
+        if (!Long.valueOf(sourceVersion).equals(
+                document.get("sourceVersion"))) {
+            throw new IllegalStateException(
+                    "Projection source version integrity failure");
         }
 
         return Optional.of(snapshot);

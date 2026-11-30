@@ -29,6 +29,13 @@ class ProjectionConcurrencyTest {
                 MongoArtifactConnection.DATABASE);
     }
 
+    @BeforeEach
+    void resetProjectionFixture() {
+        tenant = System.getenv("NEXUS_MONGO_ACCEPTANCE_TENANT")
+                + "-" + java.util.UUID.randomUUID()
+                    .toString().replace("-", "");
+    }
+
     @AfterAll
     static void close() {
         if (client != null) {

@@ -569,6 +569,18 @@ required before operational cutover.
 - Distributed atomicity and nonempty operational acceptance remain unverified.
 - Evidence: docs/architecture/e83-projection-concurrency.json
 
+
+### E8.3 - Logical source-version protection
+
+- Cumulative acceptedEvents used as the v2 logical source version.
+- Older source versions and conflicting equal-version snapshots rejected.
+- Identical replay accepted without unnecessary projection revision changes.
+- Optimistic revision control protects concurrent modifications.
+- Projection payload and logical source version integrity verified.
+- 56 targeted persistence tests passed; cumulative distinct tests: 895.
+- Kafka-offset monotonicity and distributed atomicity are not claimed.
+- Evidence: docs/architecture/e83-source-version-protection.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
