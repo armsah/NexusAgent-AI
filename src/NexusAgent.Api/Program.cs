@@ -17,6 +17,7 @@ using NexusAgent.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddTrustedAuthentication(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(
@@ -40,6 +41,30 @@ if (enableDevelopmentAgents)
 }
 
 var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+if (!string.IsNullOrWhiteSpace(
+        builder.Configuration["Authentication:Authority"]) &&
+    !string.IsNullOrWhiteSpace(
+        builder.Configuration["Authentication:Audience"]))
+{
+app.MapGet("/api/identity/me",
+    (HttpContext context) =>
+    {
+        var identity = TrustedRequestIdentity.FromPrincipal(
+            context.User);
+
+        context.Response.Headers.CacheControl = "no-store";
+
+        return identity is null
+            ? Results.Unauthorized()
+            : Results.Ok(identity);
+    })
+    .RequireAuthorization(
+        TrustedAuthenticationExtensions.CallerPolicy);
+}
 
 if (app.Environment.IsDevelopment())
 {

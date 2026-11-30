@@ -845,6 +845,23 @@ CI status: NO_CONFIGURED_WORKFLOWS.
 
 E10 integration gate satisfied for the local-scope engineering plan.
 
+
+### E10.1 - Authentication foundation
+
+JWT bearer authentication and trusted tenant/requester identity
+validation are implemented with independent authorization policies.
+
+The identity endpoint remains unregistered when authentication
+is unconfigured. Existing production hardening tests are preserved.
+
+Targeted security acceptance: 20/20 passed.
+Verified distinct test inventory: 985.
+
+Cryptographically signed HTTP acceptance and production business
+endpoint integration remain pending. E10.1 remains OPEN.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
