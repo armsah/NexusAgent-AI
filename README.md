@@ -857,8 +857,8 @@ is unconfigured. Existing production hardening tests are preserved.
 Targeted security acceptance: 20/20 passed.
 Verified distinct test inventory: 985.
 
-Cryptographically signed HTTP acceptance and production business
-endpoint integration remain pending. E10.1 remains OPEN.
+Cryptographically signed HTTP acceptance passed. Production business
+endpoint integration remains pending. E10.1 is CLOSED within the local authentication-foundation scope.
 
 Cloud expenditure: EUR 0.
 
@@ -875,8 +875,8 @@ production authentication or test certificate pinning.
 Security tests: 21/21 passed.
 Verified distinct test inventory: 986.
 
-Actual application endpoint integration and external identity-provider
-compatibility remain pending.
+Actual application identity endpoint acceptance passed. External
+identity-provider compatibility remains outstanding.
 
 Cloud expenditure: EUR 0.
 
@@ -895,6 +895,27 @@ Verified distinct test inventory: 986.
 
 External identity-provider compatibility and production business
 endpoint authorization remain pending.
+
+Cloud expenditure: EUR 0.
+
+
+### E10.1 - Formal closure
+
+Status: CLOSED - local authentication foundation.
+
+- JWT signature, issuer, audience and lifetime validation: passed.
+- Trusted tenant/requester identity binding: passed.
+- Independent role authorization policies: passed.
+- Actual Production application identity endpoint: passed.
+- Targeted security tests: 21/21 passed.
+- Verified cumulative distinct test inventory: 986.
+- Overall project completion: 10/16 major stages (62.5%).
+
+External identity-provider compatibility, production business endpoint
+authorization and full E10 integrated regression remain outstanding.
+
+E10 remains OPEN. Next: E10.2 - trusted workflow, document and
+retrieval authorization.
 
 Cloud expenditure: EUR 0.
 
