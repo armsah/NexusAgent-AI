@@ -530,6 +530,19 @@ required before operational cutover.
 - Operational authorization and analytics synchronization remain E8.2-E8.3 scope.
 - Evidence: docs/architecture/e81-java-persistence.json
 
+
+### E8.2-E8.3 - Governed NoSQL persistence
+
+- Database-level immutable artifact permissions and strict payload validation.
+- PostgreSQL-authoritative tenant admission and fail-closed artifact access.
+- Durable MongoDB tenant analytics reconciliation from committed v2 snapshots.
+- Replay-safe replacement, integrity verification and stale-read rejection.
+- Retained projections cannot independently establish operational authorization.
+- 38 targeted Java tests passed, including 18 new tests.
+- Live nonempty cross-system acceptance and full regression remain mandatory.
+- PostgreSQL remains authoritative; historical completeness is not claimed.
+- Evidence: docs/architecture/e82-e83-governed-persistence.json
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

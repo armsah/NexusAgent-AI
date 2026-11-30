@@ -31,7 +31,7 @@ public final class MongoAgentArtifactRepository {
         collection = database.getCollection("agent_artifacts");
     }
 
-    public WriteResult store(AgentArtifact artifact) {
+    WriteResult store(AgentArtifact artifact) {
         Objects.requireNonNull(artifact);
 
         var document = new Document("tenantId", artifact.tenantId())
@@ -63,7 +63,7 @@ public final class MongoAgentArtifactRepository {
         }
     }
 
-    public Optional<AgentArtifact> find(
+    Optional<AgentArtifact> find(
             String tenantId, String artifactId) {
 
         AgentArtifact.validateIdentity(tenantId, 256);
