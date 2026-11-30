@@ -1,3 +1,4 @@
+import { ApprovalPanel } from './approval-panel';
 import {
   Component,
   DestroyRef,
@@ -28,7 +29,7 @@ import {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, DatePipe],
+  imports: [ApprovalPanel, FormsModule, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

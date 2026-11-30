@@ -712,6 +712,17 @@ evidence; its root cause has not been conclusively established.
 Production authentication, Angular decision controls and
 endpoint-specific acceptance remain outstanding.
 
+### E9.3 - Angular approval controls
+
+The dashboard supports capability-gated approval inspection and
+approve/deny decisions using the existing governed backend API.
+The client validates approval contracts, prevents duplicate submissions
+and clears inaccessible approval details.
+
+Angular production build and 40 tests passed.
+Workflow execution controls and live endpoint/browser acceptance
+remain open. Production authentication remains assigned to E10.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

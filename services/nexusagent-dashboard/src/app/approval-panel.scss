@@ -1,0 +1,72 @@
+:host {
+  display: block;
+  margin: 1.5rem auto;
+  max-width: 72rem;
+  padding: 0 1rem;
+}
+
+section {
+  padding: 1.25rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .75rem;
+  background: #fff;
+  color: #172033;
+}
+
+form, dl {
+  display: grid;
+  gap: .75rem;
+}
+
+input, button {
+  font: inherit;
+  padding: .75rem;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+
+input {
+  width: 100%;
+  border: 1px solid #64748b;
+  border-radius: .35rem;
+}
+
+button {
+  background: #17365d;
+  color: white;
+  border: 0;
+  border-radius: .35rem;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+dt { font-weight: 600; }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.notice {
+  padding: .75rem;
+  background: #fff7db;
+}
+
+[role="alert"] {
+  color: #991b1b;
+}
+
+@media (max-width: 600px) {
+  .actions button { width: 100%; }
+}
