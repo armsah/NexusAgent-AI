@@ -611,7 +611,7 @@ required before operational cutover.
 - Historical completeness and production cutover are not claimed.
 - Trusted caller binding remains assigned to E10.
 - Production deployment and recovery validation remain assigned to E14/E15.
-- Main-branch integration pending.
+- Main-branch integration verified: PR #15, merge 16cb0398822ce77c12c693730694d6b8a076347f.
 - Stage-count completion after integration: 9/16 (56.25%).
 - Completion register: 22 CLOSED, 19 OPEN.
 - Evidence: docs/architecture/e8-formal-closure.json
