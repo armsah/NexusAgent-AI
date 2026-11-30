@@ -590,9 +590,32 @@ required before operational cutover.
 - Total: 895 tests passed, zero failures, errors or skips.
 - MongoDB isolated acceptance cleanup verified.
 - Prior E7 SQL and E8.1 MongoDB assertions recorded separately.
-- Formal E8 closure and main-branch integration remain pending.
+- Full regression accepted; see the formal E8 closure below.
 - No production cutover or historical completeness claim.
 - Evidence: docs/architecture/e84-final-regression.json
+
+
+### E8 - Formal NoSQL persistence closure
+
+- CR-017 CLOSED within the local governed persistence scope.
+- MongoDB immutable agent artifacts and tenant-scoped analytics projections implemented.
+- PostgreSQL remains the authoritative tenant admission registry.
+- Artifact integrity, idempotency, admission checks, optimistic concurrency and logical source-version protection verified.
+- Full regression: 895 tests passed (406 C#, 151 Python, 338 Java).
+- Zero failures, errors or skipped tests.
+- Separate prior infrastructure assertions: 9 PostgreSQL and 9 MongoDB.
+- Actual Kafka/PostgreSQL/MongoDB connectivity verified.
+- Isolated nonempty projection rebuild and replay verified using injected admission authority.
+- Actual operational projection count was zero; nonempty operational acceptance is not established.
+- Kafka-offset monotonicity and distributed atomicity are not established.
+- Historical completeness and production cutover are not claimed.
+- Trusted caller binding remains assigned to E10.
+- Production deployment and recovery validation remain assigned to E14/E15.
+- Main-branch integration pending.
+- Stage-count completion after integration: 9/16 (56.25%).
+- Completion register: 22 CLOSED, 19 OPEN.
+- Evidence: docs/architecture/e8-formal-closure.json
+- Cloud expenditure: EUR 0.
 
 ## How can I run or inspect the demo?
 
