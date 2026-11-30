@@ -16,6 +16,9 @@ using NexusAgent.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(
+    NexusAgent.Api.Security.RequestSizePolicy.Configure);
+
 builder.Services.AddOpenApi();
 builder.Services.AddTrustedAuthentication(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -66,6 +69,8 @@ if (enableDevelopmentAgents)
 }
 
 var app = builder.Build();
+
+app.Use(NexusAgent.Api.Security.RequestSizePolicy.EnforceAsync);
 
 app.UseAuthentication();
 

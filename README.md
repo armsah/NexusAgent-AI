@@ -996,6 +996,36 @@ Production Kestrel request-size acceptance remains pending.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.2 Kestrel request-size enforcement
+
+- Explicit 11 MiB server request-body ceiling.
+- JSON request-body ceiling: 64 KiB.
+- Existing document-specific upload limits retained.
+- Request headers limited to 32 KiB and 100 headers.
+- Request-header timeout: 15 seconds.
+- Keep-alive timeout: 120 seconds.
+- Real Kestrel HTTP/1.1 fixed-length and chunked transport tests.
+- Fixed-length JSON payloads of exactly 64 KiB accepted.
+- Chunked JSON payloads of 32,768 and 64,512 bytes accepted.
+- Chunked JSON payloads of 65,536 and 65,537 bytes rejected.
+- Oversized requests return HTTP 413.
+- Twelve additional permanent transport and configuration tests.
+- Targeted regression: 103/103 passed.
+- Verified distinct automated test inventory: 1004.
+
+The initial chunked exact-ceiling test exposed stricter transport
+behavior than expected. The production security ceiling was retained.
+Chunked framing overhead is suspected but not independently established.
+
+Transport acceptance uses an isolated Kestrel host with the same
+request-size policy registered in the production application.
+Authenticated business-endpoint transport acceptance, exact chunked
+payload boundary characterization and header-limit transport testing
+remain outstanding.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
