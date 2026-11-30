@@ -880,6 +880,24 @@ compatibility remain pending.
 
 Cloud expenditure: EUR 0.
 
+
+### E10.1 - Actual application authentication acceptance
+
+The actual NexusAgent application startup and production identity
+endpoint passed signed-token authentication, invalid-token rejection,
+trusted identity binding and no-store response verification.
+
+The initial missing database and document-storage test-host configuration was corrected.
+The production JWT authentication handler remains unchanged.
+
+Security acceptance: 21/21 passed.
+Verified distinct test inventory: 986.
+
+External identity-provider compatibility and production business
+endpoint authorization remain pending.
+
+Cloud expenditure: EUR 0.
+
 ## How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires

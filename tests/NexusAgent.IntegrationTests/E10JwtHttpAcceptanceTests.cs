@@ -287,6 +287,153 @@ public sealed class E10JwtHttpAcceptanceTests
 
         var valid = Token();
 
+        // Exercise the real application startup and endpoint mapping.
+        using var factory =
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>()
+                .WithWebHostBuilder(builder =>
+                {
+                    builder.UseEnvironment("Production");
+
+                    builder.UseSetting(
+                        "DocumentStorage:RootPath",
+                        Path.Combine(
+                            Path.GetTempPath(),
+                            "nexusagent-e101-authentication",
+                            Guid.NewGuid().ToString("N")));
+
+                    builder.UseSetting(
+                        "Embeddings:Provider", "Disabled");
+
+                    builder.UseSetting(
+                        "GroundedAnswers:Provider", "Disabled");
+
+                    builder.UseSetting(
+                        "Agents:EnableDevelopmentExecution", "false");
+
+                    builder.UseSetting(
+                        "DashboardApprovals:Enabled", "false");
+
+                    builder.UseSetting(
+                        "ConnectionStrings:NexusAgent",
+                        "Host=127.0.0.1;Port=1;Database=nexusagent;Username=nexusagent;Password=test_only;Timeout=1;Command Timeout=1");
+
+                    builder.UseSetting(
+                        "Authentication:Authority", issuer);
+
+                    builder.UseSetting(
+                        "Authentication:Audience", audience);
+
+                    builder.ConfigureAppConfiguration((_, configuration) =>
+                    {
+                        configuration.AddInMemoryCollection(
+                            new Dictionary<string, string?>
+                            {
+                                ["Authentication:Authority"] = issuer,
+                                ["Authentication:Audience"] = audience
+                            });
+                    });
+
+                    builder.ConfigureServices(services =>
+                    {
+                        services.Configure<
+                            Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerOptions>(
+                            "Bearer",
+                            options =>
+                            {
+                                options.BackchannelHttpHandler =
+                                    new HttpClientHandler
+                                    {
+                                        UseProxy = false,
+                                        ServerCertificateCustomValidationCallback =
+                                            (_, presented, _, _) =>
+                                                presented is not null &&
+                                                presented.GetCertHashString() ==
+                                                certificate.GetCertHashString()
+                                    };
+                            });
+                    });
+                });
+
+        using var applicationClient = factory.CreateClient(
+            new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+            {
+                BaseAddress = new Uri("https://localhost"),
+                AllowAutoRedirect = false
+            });
+
+        async Task AssertApplicationIdentity(
+            string? token,
+            HttpStatusCode expected)
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get, "/api/identity/me");
+
+            if (token is not null)
+                request.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
+
+            request.Headers.Add("X-Tenant-Id", "forged-tenant");
+            request.Headers.Add("X-Requester-Id", "forged-requester");
+
+            using var response =
+                await applicationClient.SendAsync(request);
+
+            Assert.Equal(expected, response.StatusCode);
+
+            if (expected == HttpStatusCode.OK)
+            {
+                using var document =
+                    System.Text.Json.JsonDocument.Parse(
+                        await response.Content.ReadAsStringAsync());
+
+                Assert.Equal("tenant-a",
+                    document.RootElement
+                        .GetProperty("tenantId").GetString());
+
+                Assert.Equal("requester-a",
+                    document.RootElement
+                        .GetProperty("requesterId").GetString());
+
+                Assert.True(
+                    response.Headers.CacheControl?.NoStore == true);
+            }
+        }
+
+        await AssertApplicationIdentity(
+            valid, HttpStatusCode.OK);
+
+        await AssertApplicationIdentity(
+            null, HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            "malformed-token", HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(key: foreignKey), HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(expired: true), HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(future: true), HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(tokenIssuer: "https://foreign.invalid"),
+            HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(tokenAudience: "foreign-api"),
+            HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(omitTenant: true), HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(omitSubject: true), HttpStatusCode.Unauthorized);
+
+        await AssertApplicationIdentity(
+            Token(duplicateTenant: true), HttpStatusCode.Unauthorized);
+
         await AssertStatus("/caller", valid, HttpStatusCode.OK);
 
         await AssertStatus(
