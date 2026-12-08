@@ -1,16 +1,16 @@
 # NexusAgent AI
 
-## What problem is solved?
+## 1. What problem is solved?
 
 Enterprise AI assistants must retrieve relevant information without crossing tenant boundaries, justify answers with verifiable evidence, and prevent autonomous actions from bypassing organizational policy. NexusAgent AI demonstrates governed agentic RAG with explicit authorization, grounded responses, bounded workflows, and human approval for sensitive operations.
 
-## What is the architecture?
+## 2. What is the architecture?
 
 NexusAgent AI uses .NET 10, PostgreSQL 17, and pgvector. Its layered architecture separates API delivery, application orchestration, domain rules, infrastructure integrations, and background processing. The system combines document ingestion, hybrid retrieval, grounded-answer generation, policy evaluation, and durable workflow execution. The following diagram represents the target Microsoft Azure architecture, not an already deployed environment.
 
 ![Target Azure architecture](docs/images/target-azure-architecture.png)
 
-## What senior engineering problems were solved?
+## 3. What senior engineering problems are solved?
 
 [Mandatory completion register](docs/architecture/completion-register.md).
 
@@ -845,7 +845,7 @@ CI status: NO_CONFIGURED_WORKFLOWS.
 
 E10 integration gate satisfied for the local-scope engineering plan.
 
-## How can I run or inspect the demo?
+## 4. How can I run or inspect the demo?
 
 Multi-agent execution is disabled by default and requires
 explicit development opt-in: `Agents__EnableDevelopmentExecution=true`.
@@ -887,3 +887,11 @@ Do not commit credentials or expose the local service publicly.
 
 E5 consolidated regression: 486 passing tests, eight benchmark
 gates and eight security holdout cases.
+
+## 5. Current limitations and next milestones
+
+NexusAgent AI has completed local-scope engineering work through E9, but it is not a verified production deployment. The E9 acceptance record notes that production authentication, active inference interruption, historical cross-system cleanup and production release authorization have not been established.
+
+Engineering stages E10–E15 remain open. They cover production identity and authorization, REST integration, deployment automation, CI/CD, distributed observability, Azure infrastructure, operational testing and final acceptance. Historical streaming migration and production cutover are separately gated; neither should be inferred from local Kafka and recovery tests.
+
+See the [completion register](docs/architecture/completion-register.md) for tracked requirements and the evidence required to close them. The README's historical test counts are recorded results, not a new regression run for this documentation change.
