@@ -1,897 +1,468 @@
 # NexusAgent AI
 
+**Governed enterprise agentic RAG and knowledge automation platform built with .NET, Python, Java, Angular and Microsoft Azure technologies.**
+
+NexusAgent AI demonstrates my approach to building enterprise AI systems that combine probabilistic model reasoning with deterministic application controls.
+
+The platform focuses on tenant isolation, evidence-based answers, governed multi-agent orchestration, durable workflow execution, human approval and reliable event processing.
+
+The implementation combines PostgreSQL and pgvector, Python-based local AI inference, Kafka Streams, MongoDB and an Angular monitoring dashboard. Microsoft Azure provides the target cloud architecture.
+
+The current implementation has been validated within a local development environment. Production deployment and operational acceptance remain future milestones.
+
 ## 1. What problem is solved?
 
-Enterprise AI assistants must retrieve relevant information without crossing tenant boundaries, justify answers with verifiable evidence, and prevent autonomous actions from bypassing organizational policy. NexusAgent AI demonstrates governed agentic RAG with explicit authorization, grounded responses, bounded workflows, and human approval for sensitive operations.
+Enterprise AI assistants need to retrieve relevant information, respect document access permissions and provide answers supported by verifiable evidence.
+
+Introducing autonomous agents creates additional engineering challenges. An agent must not independently grant permissions, access another tenant's information, bypass organizational policy or execute sensitive operations without authorization.
+
+NexusAgent AI addresses these requirements by separating AI reasoning from application authority.
+
+The application remains responsible for authorization, workflow state, policy enforcement, execution limits, approval decisions and auditability. AI models assist with retrieval, interpretation, planning and answer generation within those boundaries.
+
+The current implementation covers:
+
+- Tenant-aware document ingestion and retrieval.
+- Hybrid lexical and semantic search.
+- Evidence-backed answer generation and citation verification.
+- Governed multi-agent orchestration.
+- Durable workflow execution and recovery.
+- Human approval for sensitive actions.
+- Asynchronous event processing and tenant-level analytics.
+- Workflow monitoring and approval through an Angular dashboard.
 
 ## 2. What is the architecture?
 
-NexusAgent AI uses .NET 10, PostgreSQL 17, and pgvector. Its layered architecture separates API delivery, application orchestration, domain rules, infrastructure integrations, and background processing. The system combines document ingestion, hybrid retrieval, grounded-answer generation, policy evaluation, and durable workflow execution. The following diagram represents the target Microsoft Azure architecture, not an already deployed environment.
+NexusAgent AI follows Clean Architecture, separating domain rules, application orchestration, infrastructure integrations and API delivery.
+
+The application uses .NET 10 for its control plane, PostgreSQL 17 with pgvector for transactional and vector persistence, Python for AI inference, Java for event processing and Angular for the user interface.
+
+The following diagram represents the target Microsoft Azure architecture rather than an already deployed production environment.
 
 ![Target Azure architecture](docs/images/target-azure-architecture.png)
 
-## 3. What senior engineering problems are solved?
+### Application architecture
 
-[Mandatory completion register](docs/architecture/completion-register.md).
+| Component             | Responsibility                                                       |
+| --------------------- | -------------------------------------------------------------------- |
+| ASP.NET Core API      | HTTP endpoints, request validation and application access boundaries |
+| Application layer     | Use cases, retrieval, agent orchestration and workflow coordination  |
+| Domain layer          | Business rules, workflow state and approval constraints              |
+| Infrastructure layer  | Persistence, messaging and external service integrations             |
+| Background processing | Document processing, event publication and durable execution         |
+| Python AI service     | Text generation, semantic embeddings and grounded inference          |
+| Java event service    | Functional event processing, Kafka Streams and analytics             |
+| Angular dashboard     | Workflow monitoring, execution controls and approval management      |
 
+Architecture tests enforce dependency boundaries between the application layers.
 
-**E2 - Offline AI inference:** Python/FastAPI and Ollama provide local
-generation, grounded answers and 1536-dimensional semantic embeddings
-through C# REST adapters without requiring Azure inference services.
+### Data and messaging
 
-Validated 19 Python tests, the existing 250-test .NET regression suite,
-and live C#-Python-Ollama communication.
-See [E2 architecture and local setup](docs/architecture/e2-offline-llm.md).
+PostgreSQL provides transactional persistence for documents, workflow state, approvals, execution checkpoints and publication records.
 
+The pgvector extension supports semantic document retrieval alongside lexical search.
 
-**E1 - Governed agent harness:** Typed execution contracts, bounded retries,
-cooperative cancellation, workflow ownership verification, deny-by-default
-authorization, scoped dependency injection and execution telemetry.
+Kafka provides asynchronous event transport. Kafka Streams processes document and workflow lifecycle events, maintains durable streaming state and produces tenant-level analytics.
 
-Validated **250 automated tests** across unit, architecture and integration
-suites. See [E1 architecture documentation](docs/architecture/e1-agent-harness.md).
+MongoDB provides persistence for governed agent artifacts and derived projections. PostgreSQL remains authoritative for transactional workflow state and admission decisions.
 
+### AI inference
 
-Validated 231 regression tests and PostgreSQL outbox isolation, including initialization-failure cleanup.
+The application accesses AI capabilities through interfaces rather than depending directly on a particular model provider.
 
-The implementation addresses tenant isolation, evidence-backed answer verification, prompt-injection defenses, transactional outbox reliability, durable workflow state, bounded execution, and approval-controlled actions. Production and Staging do not expose development-identity business endpoints, while database-readiness failures return HTTP 503 without leaking connection details. The final Release build passed all 231 automated tests: 117 unit, 3 architecture, and 111 integration.
+Local inference uses Python, FastAPI and Ollama.
+
+| Capability                 | Technology          |
+| -------------------------- | ------------------- |
+| Text generation            | Qwen 2.5 3B         |
+| Semantic embeddings        | Qwen 3 Embedding 4B |
+| Embedding dimensions       | 1536                |
+| Inference API              | FastAPI             |
+| Application integration    | HTTP REST / JSON    |
+| Cloud provider integration | Azure OpenAI        |
+
+Local inference allows development and evaluation without requiring continuous cloud inference expenditure.
+
+### Agent orchestration
+
+Four agents participate in a governed execution pipeline.
+
+| Agent      | Responsibility                                        |
+| ---------- | ----------------------------------------------------- |
+| Supervisor | Coordinates execution and planning                    |
+| Policy     | Evaluates applicable policy and execution constraints |
+| Knowledge  | Retrieves authorized evidence                         |
+| Verifier   | Checks generated answers and supporting citations     |
+
+Agents operate through typed contracts and bounded execution. The application controls workflow ownership, authorization, retries, cancellation and approval requirements.
 
 ![End-to-end governed workflow](docs/images/end-to-end-workflow.png)
 
-**E3 - Governed multi-agent orchestration:** Supervisor, Policy,
-Knowledge and Verifier agents execute through a bounded coordinator
-with workflow ownership checks, hybrid PostgreSQL retrieval,
-local Ollama inference and independent extractive citation verification.
+Architecture specifications, implementation decisions and acceptance evidence are maintained in [docs/architecture](docs/architecture).
 
-See [E3 architecture and acceptance](docs/architecture/e3-multi-agent-orchestration.md).
+## 3. What senior engineering problems are solved?
 
-**E4 - Durable agent execution:** PostgreSQL-backed agent memory,
-bounded planning, transactional checkpoints, resumable execution,
-lease fencing, idempotency, cancellation, evidence replay verification
-and durable human approvals. Cumulative test coverage: 342 passing tests.
-Outstanding verification is tracked in the completion register.
+### Tenant isolation and authorization
 
-See [E4 architecture and acceptance evidence](docs/architecture/e4-durable-agent-execution.md).
+Document retrieval and workflow execution must respect tenant ownership and application authorization boundaries.
 
-**E4 delivery:** PR #8 merged into main with 342 passing regression tests.
-Durable execution, checkpoint memory, bounded planning, retries,
-cancellation and persistent approvals are implemented. Residual
-acceptance requirements remain mandatory in E5 and E15.
+The application applies authorization before retrieved content reaches the AI model. Workflow ownership checks, scoped execution contexts and deny-by-default authorization prevent agents from independently expanding their access.
 
+Development identity endpoints are excluded from Production and Staging environments.
 
-**E4 completed (PR #10):** 348 passing tests, actual API-host crash recovery, delayed checkpoint rollback and replay cancellation verified. Cloud expenditure EUR 0.
+Production identity integration and trusted caller binding remain outstanding.
 
-**E5 progress:** Baseline audit, versioned evaluation dataset and automated evaluation framework and live hybrid retrieval benchmark and adversarial security acceptance completed (12 cases, 8 documents, 8 categories). AI evaluation, grounding and inference security implementation tracked in [E5 acceptance register](docs/architecture/e5-ai-evaluation-security.md).
+### Grounded retrieval and answer verification
 
-**E5.6 completed:** Inference authentication verified. See the E5 acceptance register.
+Language models can generate plausible answers that are not supported by the available documents.
 
-**E5.7 completed:** Concurrency, request limits and timeouts verified. See the E5 acceptance register.
+NexusAgent AI combines lexical and semantic retrieval with evidence-constrained generation, citation validation and independent extractive verification.
 
-**E5.8 completed:** Dependency warning remediation verified. See the E5 acceptance register.
+The retrieval pipeline includes relevance thresholds, candidate backfill and abstention when sufficient evidence is unavailable.
 
-**E5 acceptance:** 490 cumulative passing tests, including dedicated semantic relevance cutoff and safe candidate backfill regression. All benchmark and security holdout gates passed.
+Versioned evaluation datasets and adversarial security cases provide repeatable checks for retrieval quality, grounding and prompt-injection resistance.
 
-**E5 completed (PR #11):** AI evaluation, adversarial security, authenticated inference, resource controls and retrieval relevance validated locally. 490 cumulative passing tests. Cloud expenditure EUR 0.
+The evaluation framework includes 12 benchmark cases, eight metric gates and eight security holdout cases.
 
-### E6 - Java functional event processing
+These checks establish behavior within the recorded evaluation scope rather than guaranteeing factual correctness for arbitrary enterprise documents.
 
-- E6.1 CLOSED: existing event contracts and Java environment audited.
-- E6.2 CLOSED: pinned Maven wrapper and Java 21 build verified.
-- E6.6 CLOSED: event integrity, deduplication and lifecycle validation; 66 Java tests passed.
-- E6.7 security acceptance PASSED: 53 Java dependencies audited, zero OSV findings, 66 Java tests passed.
-- E6.7 document wire interoperability PASSED: actual C# serialization consumed by Java.
-- E6.7 CLOSED: document and workflow wire interoperability verified.
-- E6 CLOSED (8/8): Java functional event processing, cross-language contracts and 576 regression tests passed; merged through PR #12.
-- Architecture: [E6 implementation record](docs/architecture/e6-java-event-processing.md).
+### Governed multi-agent execution
 
-- E6.3 CLOSED: Spring Boot service foundation. 3 Java tests passed.
+Agent orchestration introduces risks associated with uncontrolled execution, repeated operations and unauthorized tool invocation.
 
-- E6.4 CLOSED: Immutable versioned event contracts. 26 Java tests passed.
+The application uses typed execution contracts, bounded planning, cooperative cancellation, scoped dependency injection and explicit authorization.
 
-- E6.5 CLOSED: Functional transformations and analytics. 40 Java tests passed.
+Agent execution is disabled by default and requires an explicit development configuration.
 
-- E7.1 CLOSED: digest-pinned Kafka KRaft infrastructure, explicit topics, publication, consumption and persistent replay verified.
-- E7.2-E7.4 CLOSED: durable event production, Kafka Streams and final acceptance.
+Sensitive actions remain subject to application policy and approval requirements. Agents cannot independently authorize their own operations.
 
-- Historical checkpoint: E7.2 progress: Kafka producer transport and partition-key validation implemented; transactional integration remains open.
+### Durable workflows and recovery
 
-- E7.2 progress: document publisher integrated with Kafka; live transport delivery verified.
+Long-running workflows must survive application restarts, process failures and interrupted execution.
 
-- E7.2 progress: durable PostgreSQL workflow journal and transactional append foundation implemented.
+Workflow state, agent memory and execution checkpoints are persisted in PostgreSQL.
 
-- E7.2 progress: automatic transactional workflow lifecycle capture and rollback verified.
+The implementation uses transactional checkpoints, lease fencing, bounded retries, idempotency and replay verification to support resumable execution.
 
-- E7.2 progress: EF workflow lifecycle migration applied and registered successfully.
+Recovery acceptance includes actual API-host termination, checkpoint recovery and successful execution after restart.
 
-- E7.2 progress: durable ordered workflow dispatch and broker failure recovery verified.
+Database integration tests cover lease contention, delayed checkpoint rollback and cancellation behavior.
 
-- E7.2: Event tenant capacity aligned across C#, Java and PostgreSQL.
+### Human approval
 
-- E7.2: Database publication safeguards and failure quarantine implemented.
+Sensitive operations require approval associated with the relevant workflow and proposed action.
 
-- E7.2: Document predecessor ordering CLOSED; 18 targeted tests passed.
+Approval state is persisted independently of the AI conversation.
 
-- Historical checkpoint: E7.2: Rejection lifecycle, atomic approval association and automatic expiration verified; continuation, domain rejection tests and recovery acceptance remain open.
+The application verifies workflow ownership, caller binding and approval state before allowing execution to continue.
 
-- E7.2 workflow-bound gateway CLOSED: PostgreSQL-backed single-use approval consumption, workflow and caller binding, concurrent invocation protection and replay rejection verified locally.
+Single-use approval consumption, expiration handling and durable execution receipts reduce the risk of duplicate or unauthorized operations.
 
-- E7.2: Durable approved-action continuation, transactional execution receipts and fail-closed recovery implemented; four database acceptance scenarios passed.
+Local HTTP acceptance covers approval discovery, approval and denial decisions, duplicate-decision rejection and tenant isolation.
 
-- E7.2: Unused approval expiration and durable claim interruption recovery verified; external tool process interruption acceptance subsequently passed.
+### Transactional consistency and event publication
 
-- E7.2 workflow-bound execution and continuation CLOSED: actual .NET process interruption, durable recovery and replay rejection verified.
+Database transactions and Kafka publication cannot be treated as a single atomic operation.
 
-- E7.2 domain rejection lifecycle CLOSED: 18 dedicated domain acceptance cases, PostgreSQL lifecycle acceptance and related regressions passed.
+The implementation uses durable publication records and transactional outbox patterns to retain event intent before publication.
 
-- E7.2 CLOSED (11/11): durable C# event publication, workflow lifecycle governance, approval continuation and live Kafka publication recovery verified.
+Immutable wire envelopes support recovery and exact retransmission following interrupted publication.
 
-- E7.3.1 CLOSED: Kafka Streams 4.1.1 foundation, aligned dependencies, persistent state stores and 77 passing Java tests.
+Document and workflow lifecycle events include ordering and identity information used by downstream consumers.
 
-- E7.3.2 CLOSED: persistent production Kafka Streams topology and 89 passing Java tests.
+Acceptance tests cover publication failure, process interruption, rollback and duplicate handling.
 
-- E7.3.3 checkpoint: persistent global identity registry implemented; 97 Java tests passed; production repartition integration pending.
+### Cross-language event processing
 
-- E7.3.3 CLOSED: production global identity registry, dual repartition boundaries and 104 passing Java tests.
+The Java event service consumes versioned event contracts produced by the .NET application.
 
-- E7.3.4 CLOSED: persistent sequence buffering, ordered lifecycle processing and 112 passing Java tests.
+Immutable event representations and functional transformations support validation, lifecycle processing and analytics.
 
-- E7.3.5 CLOSED: persistent tenant-wide document, workflow, approval and duration analytics; compacted tenant snapshot topic; 131 passing Java tests.
+Cross-language acceptance verifies that actual C# serialized events can be consumed by Java.
 
-- E7.3.6 CLOSED: live Kafka dead-letter acceptance, eleven rejection scenarios, source-coordinate verification, sensitive-data redaction, failure isolation and verified test resource cleanup; 132 passing Java tests.
+Kafka Streams maintains persistent state for event identity, sequence ordering, pending predecessors and tenant-level aggregates.
 
-- E7.3.7 CLOSED: live Kafka broker interruption recovery, aborted transaction isolation, fresh-directory changelog restoration, buffered sequence recovery and duplicate suppression; 133 passing Java tests.
+The streaming implementation uses Kafka Streams exactly-once processing semantics within its configured processing boundary. This does not imply distributed atomicity across PostgreSQL, Kafka and MongoDB.
 
-- Historical checkpoint: E7.3.8 checkpoint: 133 passing Java tests; consolidated streaming regression passed; six mandatory operational acceptance gates remain open.
+### Streaming recovery and reconciliation
 
-- E738-01 CLOSED: forced JVM termination during an uncommitted Kafka Streams transaction, committed replay, duplicate suppression and restored tenant counters; 134 passing Java tests.
+Stateful stream processing must account for broker failures, interrupted transactions, missing predecessors and duplicate events.
 
-### Durable streaming gap monitoring
+The implementation includes:
 
-Pending-event observation timestamps survive Kafka Streams state restoration.
-Targeted topology, observation and live recovery tests passed.
-Live scheduled monitoring, overdue detection and resolved-gap acceptance passed. E738-02 is closed for instance-local monitoring.
+- Persistent identity and sequence tracking.
+- Buffered-event recovery and overdue-gap monitoring.
+- Auditable reconciliation transitions.
+- Dead-letter processing with sensitive-data redaction.
+- Changelog-based state restoration.
+- Generation-aware topic and application routing.
+- PostgreSQL-backed authoritative admission checks.
 
-See [E738 monitoring evidence](docs/architecture/e738-gap-monitoring-evidence.md).
+Local acceptance includes broker interruption, separate-process termination, aborted transaction isolation and state restoration from a fresh local directory.
 
-### Auditable streaming reconciliation
+Historical migration and production streaming cutover remain subject to separate authorization and evidence requirements.
 
-Missing-predecessor events retain durable BUFFERED, RECONCILED or
-REJECTED audit transitions. Recovery, duplicate suppression, corrected
-successors and tenant isolation are verified. An internal tenant-scoped
-audit reader supports bounded point lookups.
+### NoSQL persistence and projection consistency
 
-E738-03 acceptance is closed. Retention and migration safety are
-addressed separately under E738-04.
+MongoDB stores governed agent artifacts and derived projections.
 
-### Streaming retention and acceptance safeguards
+The persistence implementation includes immutable artifact handling, tenant admission checks, logical source-version protection and optimistic concurrency controls.
 
-Source event retention is protected against time-based and size-based
-expiry. Durable state policy validation rejects unsafe identity expiry
-and unverified rebuilds.
+Isolated rebuild and replay acceptance verifies projection recovery within the documented local scope.
 
-UUID-scoped acceptance topic infrastructure provides owned-resource
-cleanup. Synthetic snapshot classification preserves authoritative
-tenants and prohibits prefix-only deletion decisions.
+Distributed atomicity and complete historical migration across PostgreSQL, Kafka and MongoDB have not been established.
 
-Historical checkpoint: E738-04 through E738-06 remain open pending runtime integration,
-isolated live acceptance and verified synthetic reconciliation.
+### Workflow monitoring and operational controls
 
-### Integrated streaming acceptance
+The Angular dashboard provides workflow monitoring, execution selection, approval discovery and cancellation controls.
 
-Broker-backed retention checks and isolated Kafka acceptance
-scenarios passed 69 combined targeted tests.
+The frontend handles inaccessible workflows, stale responses, execution selection changes and responsive layouts.
 
-Separate-JVM crash recovery uses dedicated topics and recovers
-uncommitted processing boundaries without skipping source history.
+Local browser and HTTP acceptance cover workflow monitoring, approval decisions, authorization boundaries and durable cancellation state.
 
-A bounded snapshot inventory identified 20 historical synthetic
-candidates among 50 observed tenant snapshots.
+Cancellation of persisted workflow executions has been verified. Immediate interruption of an active inference operation remains outstanding.
 
-Historical migration verification and authorized reconciliation
-remain open.
+### Automated testing and engineering validation
 
+The latest recorded local acceptance contains the following verified test inventory.
 
-### Streaming acceptance isolation closure
+| Test suite | Verified tests |
+| ---------- | -------------: |
+| C# / .NET  |            408 |
+| Python     |            151 |
+| Java       |            338 |
+| Angular    |             57 |
+| Playwright |             16 |
+| **Total**  |        **970** |
 
-E738-05 is formally closed following successful isolated
-dead-letter, broker recovery and separate-JVM crash tests.
+The inventory combines a previous 968-test regression with two additional passing HTTP integration tests. It does not represent a single combined 970-test execution.
 
-Historical source boundaries and authoritative tenant
-references have been inspected and recorded.
+The recorded acceptance covers domain behavior, architecture boundaries, persistence, retrieval, inference, authorization, workflow recovery, event processing and browser interactions.
 
-E738-04 and E738-06 remain gated by authoritative historical
-completeness and verified synthetic provenance respectively.
+Detailed implementation and acceptance records are available below.
 
-
-### Historical migration coverage safeguards
-
-Historical coverage validation rejects unresolved publication
-metadata, incomplete authoritative inventories and unsafe
-migration evidence.
-
-Legacy publication records with missing document-version
-metadata remain explicitly unresolved. Authoritative migration
-is not certified by retained Kafka offsets alone.
-
-
-### Authoritative publication persistence
-
-Document Kafka publications retain complete semantic wire
-envelopes following acknowledged delivery.
-
-Read-only inventory export and strict Java validation reject
-incomplete historical migration evidence.
-
-Targeted acceptance: 32 tests passed.
-
-Crash-safe publication and successful authoritative migration
-remain outstanding.
-
-
-
-### Durable document publication intent
-
-An immutable PostgreSQL journal persists document wire envelopes
-before Kafka transmission and records acknowledgement separately.
-
-Database immutability acceptance and 19 targeted C# tests passed.
-
-Live document crash recovery and authoritative isolated migration
-remain outstanding.
-
-
-### Cross-language publication recovery and rebuild
-
-Actual .NET publisher process termination, immutable PostgreSQL
-publication recovery, exact Kafka retransmission and independent
-Java Kafka Streams rebuild acceptance are verified.
-
-Historical production migration remains fail-closed pending
-complete legacy publication coverage.
-
-
-### Historical recovery baseline
-
-A versioned recovery-baseline candidate and fail-closed migration
-policy preserve unresolved historical publication evidence.
-
-Prospective cross-language rebuild acceptance is verified.
-Production baseline migration and synthetic reconciliation remain
-unauthorized until their independent evidence gates are satisfied.
-
-
-### Production streaming recovery safeguards
-
-Production startup validates committed source checkpoints and
-durable changelog presence. Unverified application-ID changes
-and automatic production offset resets are prohibited.
-
-Historical malformed records and unverified synthetic snapshots
-receive explicit preservation dispositions. Destructive
-reconciliation and unverified historical migration remain denied.
-
-
-### Controlled initialization and acceptance readiness
-
-Pristine streaming environments require explicit initialization
-approval. Established environments require durable checkpoints.
-
-Acceptance fixtures create all dedicated topics before verifying
-partition leaders, replica readiness and offset accessibility.
-
-
-### Isolated recovery database initialization
-
-The document publication crash probe provisions the database-local
-pgvector extension before applying EF Core migrations. Fresh database
-initialization verifies both pgvector and the durable publication journal.
-
-
-### Verified prospective recovery baseline
-
-The isolated recovery baseline exercises actual .NET publication
-failure, durable recovery, exact Kafka history verification and
-independent Java streaming materializations.
-
-Fresh recovery databases provision pgvector before migrations.
-
-Production publication inventory counts and Kafka boundaries are
-preserved. Unverified historical migration remains prohibited.
-
-The verified synthetic acceptance history is retained for
-reproducible cross-language regression.
-
-
-### Versioned streaming recovery generations
-
-The Java streaming runtime supports explicitly bound legacy and
-prospective generations with separate application identities and
-Kafka topics.
-
-Cross-generation topic bindings are rejected. Historical records
-remain preserved, and automatic production cutover is prohibited.
-
-The prospective namespace has a dedicated provisioning script.
-Live runtime restoration and producer-routing integration remain
-required before operational cutover.
-
-### E7 generation-aware producer integration
-
-- C# document and workflow publishers share generation-aware Kafka routing.
-- Java and C# use `NEXUS_STREAM_GENERATION` with supported values `v1` and `v2`.
-- The default remains `v1`; production cutover is not implicit.
-- Unknown generations and physical topic overrides are rejected.
-- Established stream applications require the expected repartition inventory.
-- Release build and targeted routing and streaming regressions passed.
-- Historical records and unverified acceptance resources remain preserved.
-- Live operational recovery and formal E7 acceptance remain outstanding.
-- Cloud expenditure: EUR 0.
-
-### E7 prospective checkpoint initialization
-
-- Missing checkpoints initialized only for pristine partitions.
-- Active consumer groups and nonempty missing checkpoints rejected.
-- Existing committed offsets preserved.
-- Guarded prospective topology restart passed.
-- Current-generation snapshot reader rejects legacy snapshot sources.
-- Historical migration and production producer cutover not performed.
-- Nonempty restoration and Spring lifecycle acceptance remain outstanding.
-- Cloud expenditure: EUR 0.
-
-### E7 Spring operational recovery
-
-- Actual Spring-managed streaming lifecycle verified.
-- Nonempty tenant state restored using a fresh local directory.
-- Duplicate event replay preserved restored tenant counters.
-- Current-generation snapshot export verified.
-- Legacy Kafka partition boundaries preserved.
-- Targeted Java regression: 41 passed, zero failed or skipped.
-- Operational probe records retained in the prospective namespace.
-- Historical migration and producer cutover not performed.
-- Cloud expenditure: EUR 0.
-
-### E7 operational checkpoint and export safeguards
-
-- Reusable pristine-checkpoint preparation implemented and verified.
-- Existing committed checkpoints preserved.
-- Exact acceptance-tenant identities registered before publication.
-- Registered acceptance snapshots excluded from operational exports.
-- Spring lifecycle restoration and duplicate suppression verified.
-- Java regression: 271 passed across the full suite and targeted corrective rerun.
-- Combined failures, errors and skipped tests: zero.
-- Previously unverified historical snapshots remain preserved.
-- Cloud expenditure: EUR 0.
-
-### E7 consolidated regression results
-
-| Language | Passed | Failed | Skipped |
-| --- | ---: | ---: | ---: |
-| C# | 406 | 0 | 0 |
-| Python | 151 | 0 | 0 |
-| Java | 271 | 0 | 0 |
-| Total | 828 | 0 | 0 |
-
-- Release build passed with zero warnings and errors.
-- Java results combine the full suite and targeted corrective rerun.
-- Spring recovery, checkpoint preparation and cross-language rebuild verified.
-- Registered acceptance identities excluded from operational exports.
-- Historical migration and production cutover not performed.
-- Final historical disposition and delivery closure remain pending.
-- Cloud expenditure: EUR 0.
-
-### E7 fail-closed operational snapshot admission
-
-- Explicit tenant admission with default exclusion of unverified snapshots.
-- Registered acceptance identities override operational admission.
-- Live Spring recovery, deduplication and raw snapshot preservation verified.
-- Operational CLI export verified.
-- Targeted acceptance: 9 passed, zero failures, errors or skips.
-- Cumulative distinct tests passed across recorded runs: 833.
-- Unverified historical records and residual topics preserved.
-- No historical migration or production cutover performed.
-- Registry authority and durability remain outstanding.
-- Evidence: `docs/architecture/e738-final-disposition.json`.
-- Cloud expenditure: EUR 0.
-
-### E7 durable streaming recovery contract
-
-- Mandatory source and durable changelog retention documented.
-- Independent identity expiration prohibited.
-- Guarded restart and isolated rebuild procedures documented.
-- Historical migration remains prohibited without authoritative history.
-- Recovery-policy regression: 70 passed, zero failures, errors or skips.
-- Policy: `docs/architecture/e738-durable-recovery-policy.md`.
-- Cloud expenditure: EUR 0.
-
-### E7 PostgreSQL tenant classification registry
-
-- Durable append-only tenant classification decisions.
-- Explicit admission and revocation.
-- Permanent acceptance-identity exclusion precedence.
-- Unknown identities remain unclassified.
-- Nine distinct transactional database assertions passed.
-- Acceptance test records rolled back.
-- Three acceptance identities persisted.
-- Zero operational admissions.
-- Dedicated reader authorization and Java export integration pending.
-- Evidence: `docs/architecture/e738-postgres-registry.json`.
-- Cloud expenditure: EUR 0.
-
-### E7 authoritative PostgreSQL snapshot export
-
-- PostgreSQL-backed tenant classification through JDBC.
-- Dedicated restricted database reader.
-- Unauthorized history access and classification writes denied.
-- Registry unavailability fails closed.
-- Exact registry inventory preserved across PostgreSQL restart.
-- Authoritative CLI verified against live Kafka.
-- Initial argument-ordering defect corrected.
-- Corrected targeted Java acceptance: 11 passed.
-- Local credentials encrypted and excluded from version control.
-- Historical migration and production cutover remain unauthorized.
-- Evidence: `docs/architecture/e738-authoritative-registry.json`.
-- Cloud expenditure: EUR 0.
-
-### E7 authoritative admission enforcement
-
-- PostgreSQL is the operational export authority.
-- File-backed operational export removed.
-- Acceptance registration committed before event publication.
-- Separate acceptance registrar and restricted reader.
-- Registrar privilege isolation verified.
-- Four registered acceptance identities; zero operational admissions.
-- Live Spring restoration, exclusion and deduplication verified.
-- Targeted acceptance: 15 passed; zero failures, errors or skips.
-- Evidence: `docs/architecture/e738-authoritative-boundary.json`.
-- Cloud expenditure: EUR 0.
-
-### E7.3.8 formal acceptance closure
-
-- All six streaming recovery and reconciliation requirements closed.
-- Durable retention and guarded prospective recovery established.
-- PostgreSQL-authoritative admission and acceptance exclusion verified.
-- Historical records preserved without unauthorized migration.
-- Cumulative distinct tests: 839, plus nine database assertions.
-- Final clean cross-language regression remains required under E7.4.
-- Closure evidence: `docs/architecture/e738-formal-closure.json`.
-- Cloud expenditure: EUR 0.
-
-### E7.4 publisher regression correction
-
-- Non-stream ingestion requests retain their PostgreSQL publication path.
-- Complete C# regression: 406 tests passed.
-- Zero failed or skipped tests.
-- Final Python and Java regression pending.
-
-
-### E7.4 - Final clean regression: CLOSED
-
-- C# Release build and complete corrected regression: 406 passed.
-- Python complete regression: 151 passed.
-- Java single clean Maven verification: 282 passed.
-- Total: 839 passing tests; zero failures, errors or skips.
-- Nine separate PostgreSQL registry assertions previously verified.
-- Initial C# failures retained in regression correction evidence.
-- Publisher correction commit: 3ca7f1de96b5e8c13565a0142a146e09c85dd1ad.
-- Original inference termination root cause remains unproven.
-- Validation is local; historical completeness and production cutover are not established.
-- Cloud expenditure: EUR 0.
-- E7.4 CLOSED; E7 pull request #13 successfully merged.
-- Evidence: docs/architecture/e74-final-clean-regression.json
-
-
-### E7 - Kafka and Kafka Streams integration: CLOSED
-
-> Final status: E7 CLOSED. Earlier progress entries are historical
-> checkpoints, not outstanding requirements. All six E7.3.8 gates
-> and E7.4 are closed. PR #13 is merged. Historical completeness
-> and production cutover remain outside the verified acceptance scope.
-
-
-- E7.1, E7.2, E7.3 and E7.4 acceptance completed.
-- E7.3.8: all six requirements closed.
-- Kafka 4.1.1 and Kafka Streams exactly-once processing.
-- Durable document publication journal and crash recovery.
-- Event identity, ordering, reconciliation and dead-letter handling.
-- Tenant analytics, transactional recovery and state restoration.
-- Prospective v2 generation with PostgreSQL-authoritative tenant admission.
-- Final regression: 839 tests passed (406 C#, 151 Python, 282 Java).
-- Nine separate PostgreSQL registry assertions passed.
-- Zero failed, errored or skipped tests.
-- CR-016: CLOSED.
-- Historical completeness, historical migration and production cutover are not established or authorized.
-- Original inference termination root cause remains unproven.
-- Cloud expenditure: EUR 0.
-- Integration CLOSED: PR #13 merged into main on 2026-11-30.
-- Evidence: docs/architecture/e7-formal-closure.json
-
-
-### E8 - MongoDB/NoSQL persistence: OPEN
-
-- E8.1 infrastructure verified: digest-pinned MongoDB 8.0, authentication, persistent volume and restricted application role.
-- Tenant analytics and agent artifact collections have schema validation and unique compound indexes.
-- Nine live acceptance assertions, restart persistence and isolated acceptance cleanup passed.
-- Java synchronous MongoDB driver integrated; compilation passed.
-- Java repository acceptance passed: 20/20 tests.
-- PostgreSQL remains authoritative.
-- Evidence: docs/architecture/e81-mongodb-foundation.json
-- Cloud expenditure: EUR 0.
-
-
-### E8.1 - MongoDB persistence foundation: CLOSED
-
-- Nine infrastructure assertions and 20 Java repository tests passed.
-- Tenant-scoped artifact lookup, payload integrity verification and bounded payload size.
-- Immutable repository insert-or-verify semantics.
-- Identical replay accepted; conflicting replay rejected.
-- Concurrent duplicate suppression and client reconnection verified.
-- Authentication and deletion restrictions verified.
-- Acceptance records cleaned using administrative credentials.
-- Operational authorization and analytics synchronization remain E8.2-E8.3 scope.
-- Evidence: docs/architecture/e81-java-persistence.json
-
-
-### E8.2-E8.3 - Governed NoSQL persistence
-
-- Database-level immutable artifact permissions and strict payload validation.
-- PostgreSQL-authoritative tenant admission and fail-closed artifact access.
-- Durable MongoDB tenant analytics reconciliation from committed v2 snapshots.
-- Replay-safe replacement, integrity verification and stale-read rejection.
-- Retained projections cannot independently establish operational authorization.
-- 38 targeted Java tests passed, including 18 new tests.
-- Live nonempty cross-system acceptance and full regression remain mandatory.
-- PostgreSQL remains authoritative; historical completeness is not claimed.
-- Evidence: docs/architecture/e82-e83-governed-persistence.json
-
-
-### E8.3 - Corrected cross-system acceptance
-
-- Initial acceptance exposed two stale-projection comparison errors.
-- JSON numeric representations normalized without coercing strings to numbers.
-- Actual changed values and stale projections remain rejected.
-- All 46 targeted persistence tests passed.
-- Actual operational projections observed: 0.
-- Isolated nonempty reconstruction, replay and independent-writer repair passed.
-- Cumulative distinct tests: 885.
-- Distributed monotonic writes and production cutover are not established.
-- Evidence: docs/architecture/e83-cross-system-acceptance.json
-
-
-### E8.3 - Projection concurrency acceptance
-
-- Optimistic revision-based compare-and-set protection.
-- Concurrent insertion conflicts require reconciliation retry.
-- Stale observed revisions cannot overwrite a newer committed revision.
-- Independent MongoDB client conflict acceptance passed.
-- Projection identity and revision advancement verified.
-- 48 targeted persistence tests passed; cumulative distinct tests: 887.
-- Revision control does not establish Kafka source-offset monotonicity.
-- Distributed atomicity and nonempty operational acceptance remain unverified.
-- Evidence: docs/architecture/e83-projection-concurrency.json
-
-
-### E8.3 - Logical source-version protection
-
-- Cumulative acceptedEvents used as the v2 logical source version.
-- Older source versions and conflicting equal-version snapshots rejected.
-- Identical replay accepted without unnecessary projection revision changes.
-- Optimistic revision control protects concurrent modifications.
-- Projection payload and logical source version integrity verified.
-- 56 targeted persistence tests passed; cumulative distinct tests: 895.
-- Kafka-offset monotonicity and distributed atomicity are not claimed.
-- Evidence: docs/architecture/e83-source-version-protection.json
-
-
-### E8.4 - Full regression acceptance
-
-- C# Release regression: 406 tests passed.
-- Python regression: 151 tests passed.
-- Java single clean Maven verification: 338 tests passed.
-- Total: 895 tests passed, zero failures, errors or skips.
-- MongoDB isolated acceptance cleanup verified.
-- Prior E7 SQL and E8.1 MongoDB assertions recorded separately.
-- Full regression accepted; see the formal E8 closure below.
-- No production cutover or historical completeness claim.
-- Evidence: docs/architecture/e84-final-regression.json
-
-
-### E8 - Formal NoSQL persistence closure
-
-- CR-017 CLOSED within the local governed persistence scope.
-- MongoDB immutable agent artifacts and tenant-scoped analytics projections implemented.
-- PostgreSQL remains the authoritative tenant admission registry.
-- Artifact integrity, idempotency, admission checks, optimistic concurrency and logical source-version protection verified.
-- Full regression: 895 tests passed (406 C#, 151 Python, 338 Java).
-- Zero failures, errors or skipped tests.
-- Separate prior infrastructure assertions: 9 PostgreSQL and 9 MongoDB.
-- Actual Kafka/PostgreSQL/MongoDB connectivity verified.
-- Isolated nonempty projection rebuild and replay verified using injected admission authority.
-- Actual operational projection count was zero; nonempty operational acceptance is not established.
-- Kafka-offset monotonicity and distributed atomicity are not established.
-- Historical completeness and production cutover are not claimed.
-- Trusted caller binding remains assigned to E10.
-- Production deployment and recovery validation remain assigned to E14/E15.
-- Main-branch integration verified: PR #15, merge 16cb0398822ce77c12c693730694d6b8a076347f.
-- Stage-count completion after integration: 9/16 (56.25%).
-- Completion register: 22 CLOSED, 19 OPEN.
-- Evidence: docs/architecture/e8-formal-closure.json
-- Cloud expenditure: EUR 0.
-
-
-### E9.1 - Angular frontend foundation
-
-- Angular CLI 21.2.31 initialized under services/nexusagent-dashboard.
-- Standalone components, strict TypeScript, routing, SCSS and RxJS.
-- Reproducible npm dependency installation verified.
-- High-severity dependency audit gate passed.
-- Production build passed.
-- Frontend foundation tests: 2 passed.
-- Prior backend regression: 895 passed.
-- E9.1 CLOSED; functional dashboard implementation remains OPEN.
-- Architecture: docs/architecture/e9-angular-dashboard.md
-- Evidence: docs/architecture/e91-angular-foundation.json
-
-
-### E9.2 - Angular workflow console
-
-- Typed Angular 21 and RxJS workflow API client with runtime response validation.
-- Workflow creation, UUID-based inspection, status monitoring and execution-step inspection.
-- Non-overlapping five-second polling, cancellation on selection changes and terminal-state termination.
-- Local same-origin development proxy bound to loopback.
-- Production frontend build and 23 automated frontend tests passed.
-- Development-only server identity; no browser-supplied tenant or requester authority.
-- Live browser/backend acceptance, polling behavior tests, governed approval endpoints and decision controls remain pending.
-- E9 remains open. Production authentication is assigned to E10.
-- Evidence: `docs/architecture/e92-workflow-console.json`.
-- Cloud expenditure: EUR 0.
-
-
-### E9.2 - Live API contract recovery
-
-- Actual development backend startup and PostgreSQL workflow persistence verified.
-- Real workflow creation and retrieval through the Angular proxy passed.
-- Native Node.js TypeScript validation was incompatible with Angular decorators.
-- Corrected validation uses Angular-compiled Vitest tests with captured synthetic API responses.
-- Four additional contract tests verify decoding, database timestamp precision and server-controlled identity.
-- Frontend regression: 27 passed; cumulative distinct tests: 922.
-- Production Angular build passed.
-- No additional workflow created during contract recovery.
-- Live missing-workflow handling, browser interaction, polling behavior and governed approval controls remain pending.
-- E9.2 and E9 remain open.
-- Evidence: docs/architecture/e92-live-contract-recovery.json
-- Cloud expenditure: EUR 0.
-
-
-### E9.2 - Live Chromium browser acceptance
-
-- Playwright browser-testing dependency pinned in the npm lockfile.
-- Actual Angular rendering and PostgreSQL-backed workflow retrieval verified.
-- Real API polling, cancellation and HTTP 404 handling verified.
-- Invalid identifier rejection, keyboard navigation and narrow viewport verified.
-- Angular regression: 27 passed; browser acceptance: 7 passed.
-- Total frontend tests: 34; cumulative distinct tests: 929.
-- Zero failures, skipped or flaky browser tests.
-- Existing synthetic acceptance workflow reused.
-- No additional workflows created.
-- Terminal-state polling, non-overlapping polling and browser creation acceptance remain pending.
-- Governed approval implementation remains pending.
-- Production authentication remains assigned to E10.
-- E9 remains open.
-- Evidence: docs/architecture/e92-browser-acceptance.json
-- Cloud expenditure: EUR 0.
-
-
-### E9.2 - Formal workflow API and monitoring closure
-
-- E9.2 CLOSED within the local workflow API and browser-monitoring scope.
-- Actual browser workflow creation and PostgreSQL persistence verified.
-- Actual workflow retrieval, polling, cancellation and HTTP 404 handling verified.
-- Terminal polling, non-overlapping requests, selection cancellation and duplicate submission guards verified with controlled browser HTTP responses.
-- Angular tests: 27 passed; browser tests: 12 passed.
-- Total frontend tests: 39; cumulative distinct tests: 934.
-- Zero failures, skipped or flaky tests.
-- Production Angular build and high-severity dependency audit gate passed.
-- Client-side duplicate submission prevention does not establish server-side creation idempotency.
-- Synthetic workflow cleanup remains pending.
-- E9.3 governed approval implementation remains OPEN.
-- Production authentication remains assigned to E10.
-- Full cross-language regression and main integration remain pending.
-- Evidence: docs/architecture/e92-formal-closure.json
-- Cloud expenditure: EUR 0.
-
-### E9.3 - Governed approval API
-
-The dashboard approval API delegates decisions to the existing
-governed approval service. It is disabled by default and restricted
-to explicitly enabled loopback development sessions.
-
-Backend compilation and 82 targeted governance tests passed.
-An initial crash-recovery failure is retained in the acceptance
-evidence; its root cause has not been conclusively established.
-
-Production authentication, Angular decision controls and
-endpoint-specific acceptance remain outstanding.
-
-### E9.3 - Angular approval controls
-
-The dashboard supports capability-gated approval inspection and
-approve/deny decisions using the existing governed backend API.
-The client validates approval contracts, prevents duplicate submissions
-and clears inaccessible approval details.
-
-Angular production build and 40 tests passed.
-Workflow execution controls and live endpoint/browser acceptance
-remain open. Production authentication remains assigned to E10.
-
-### E9.3 - Workflow approval discovery
-
-The dashboard discovers approvals associated with the selected
-workflow through a tenant-, requester- and workflow-scoped
-PostgreSQL query. Discovery is limited to 100 records and remains
-subject to the local approval capability gate.
-
-Backend and Angular builds passed, together with 45 Angular tests.
-Live decision acceptance and workflow execution integration remain open.
-
-### E9.3 - Durable agent execution controls
-
-The Angular dashboard invokes the existing governed durable agent
-execution API, inspects execution state and exposes cancellation
-for eligible executions. The workflow UUID is the stable execution
-identifier; no browser-supplied caller identity is accepted.
-
-Verified: backend and Angular builds, 57 Angular tests,
-4 targeted browser tests, live execution identity binding,
-missing approval rejection and malformed decision rejection.
-
-Nonempty approval discovery, persisted approve/deny decisions,
-live cancellation and complete browser regression remain open.
-
-### E9 - Frontend hardening
-
-Workflow monitoring clears inaccessible state. Approval selection
-uses generation guards to reject stale responses. Responsive controls
-and reduced-motion support have been strengthened.
-
-- Angular tests: 57 passed.
-- Browser tests: 16 passed.
-- Dependency audit: 16 moderate, 0 high, 0 critical.
-- Forced Angular downgrade: none.
-
-Formal closure remains conditional on positive live approval
-acceptance, cancellation, full cross-language regression and cleanup.
-
-### E9 - Environment boundary correction
-
-Dashboard approval routes are registered exclusively in Development.
-Production and Staging business-endpoint exclusion tests passed.
-Existing runtime approval capability checks remain intact.
-
-
-### E9 - Regression and dependency assessment
-
-- Verified test inventory: 968.
-- C# 406, Python 151, Java 338, Angular 57.
-- Final Playwright regression after execution selection correction: 16 passed.
-- Production and Staging endpoint exclusion regression passed.
-- Java MongoDB acceptance cleanup verified.
-- Production dependency audit: zero reported vulnerabilities.
-- Development-inclusive moderate findings: 16.
-- Execution selection now preserves state across same-workflow refreshes.
-- Positive live approval, cancellation, dashboard cleanup and formal integration remain open.
-- Cloud expenditure: EUR 0.
-
-### E9.3 - Positive dashboard HTTP approval acceptance
-
-Actual Kestrel HTTP and PostgreSQL acceptance verifies nonempty approval
-discovery, persisted approval and denial, duplicate-decision rejection,
-foreign-tenant and foreign-requester isolation, cross-origin rejection,
-and cleanup of newly created acceptance fixtures.
-
-Verified test inventory: 969. Production authentication remains E10 scope.
-
-
-### E9.3 - Live cancellation acceptance
-
-Actual Kestrel HTTP and PostgreSQL acceptance verifies cancellation
-of Pending and Running execution fixtures, durable terminal state,
-duplicate rejection, workflow binding, tenant/requester isolation
-and prevention of reclaiming cancelled executions.
-
-Active inference interruption is not established by this test.
-
-Verified test inventory: 970.
-
-
-### E9.5 - Scoped historical dashboard cleanup
-
-PostgreSQL metadata-driven transactional cleanup removed 6
-historical synthetic dashboard workflows and associated execution,
-checkpoint, approval and SQL event records. Post-commit verification
-confirmed zero remaining workflows matching the scoped acceptance patterns.
-
-Kafka broker cleanup is not established.
-Browser acceptance requires a newly provisioned workflow fixture.
-
-
-### E9 - Angular dashboard formal closure
-
-**Local-scope status: CLOSED.**
-
-E0-E9 are closed: 10 of 16 engineering stages (62.50%).
-Completion register: 23 CLOSED / 18 OPEN.
-
-Verified distinct test inventory: 970:
-408 C#, 151 Python, 338 Java, 57 Angular and 16 Playwright.
-
-The inventory combines the prior 968-test regression and two additional
-passing HTTP integration tests. Production authentication, active
-inference interruption, historical cross-system cleanup and production
-release authorization are not established.
-
-Sixteen moderate development dependency findings remain tracked for E13.
-The recorded production dependency audit contains zero findings.
-
-Cloud expenditure: EUR 0.
-
-
-### E9 integration verification
-
-Implementation PR #17 merged into main.
-
-Merge commit: `8e6b36aaee0d5935f7aa30e1194e72d31a3ba90c`
-
-CI status: NO_CONFIGURED_WORKFLOWS.
-
-E10 integration gate satisfied for the local-scope engineering plan.
+| Engineering area           | Documentation                                                             |
+| -------------------------- | ------------------------------------------------------------------------- |
+| Governed agent execution   | [Agent harness](docs/architecture/e1-agent-harness.md)                    |
+| Local AI inference         | [Offline inference](docs/architecture/e2-offline-llm.md)                  |
+| Multi-agent orchestration  | [Agent coordination](docs/architecture/e3-multi-agent-orchestration.md)   |
+| Durable execution          | [Workflow recovery](docs/architecture/e4-durable-agent-execution.md)      |
+| AI evaluation and security | [Evaluation and security](docs/architecture/e5-ai-evaluation-security.md) |
+| Java event processing      | [Event processing](docs/architecture/e6-java-event-processing.md)         |
+| Kafka Streams              | [Streaming architecture](docs/architecture/e7-kafka-streaming.md)         |
+| Streaming acceptance       | [Streaming closure evidence](docs/architecture/e7-formal-closure.json)    |
+| MongoDB persistence        | [NoSQL acceptance evidence](docs/architecture/e8-formal-closure.json)     |
+| Angular dashboard          | [Dashboard architecture](docs/architecture/e9-angular-dashboard.md)       |
+| Latest acceptance          | [Dashboard closure evidence](docs/architecture/e9-formal-closure.json)    |
 
 ## 4. How can I run or inspect the demo?
 
-Multi-agent execution is disabled by default and requires
-explicit development opt-in: `Agents__EnableDevelopmentExecution=true`.
+### Prerequisites
 
-E3 corrective acceptance: 314 cumulative passing tests across
-.NET and Python, including live local inference.
+- .NET 10 SDK
+- Git
+- Docker and Docker Compose
+- PostgreSQL 17 with pgvector
+- Python 3.12
+- Ollama
+- Java 21
+- Node.js and npm for the Angular dashboard
+- Kafka and MongoDB for the corresponding integration scenarios
 
+Azure deployment is not required for local development.
 
-The local demo requires .NET 10, PostgreSQL 17 with pgvector, and configured Development database and document-storage settings. From the repository root, run these PowerShell commands:
+### Clone and build
 
-    dotnet restore NexusAgent.slnx
-    dotnet build NexusAgent.slnx
-    dotnet run --project src/NexusAgent.Api
+From PowerShell:
 
-To run the complete automated test suite:
+```powershell
+git clone https://github.com/armsah/NexusAgent-AI.git
+cd NexusAgent-AI
 
-    dotnet test NexusAgent.slnx
+docker compose up -d
 
-The API exposes /health and /health/ready. Business endpoints are available only in Development. Application code is in src, automated tests in tests, Azure infrastructure definitions in infra/terraform, and operational procedures in docs/runbooks/production-operations.md. Azure deployment is not required for the local demo.
+dotnet restore NexusAgent.slnx
+dotnet build NexusAgent.slnx
+```
 
+The repository's Docker Compose configuration provisions PostgreSQL with pgvector on local port `15432`.
 
-### Authenticated local inference
+Configure the Development database and document-storage settings before starting the API.
 
-Generate a strong session credential before starting either service.
-Both Python and .NET must inherit the same NEXUS_INFERENCE_API_KEY
-environment variable.
+### Run the API
 
-    $bytes = New-Object byte[] 32
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-    $env:NEXUS_INFERENCE_API_KEY = [BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
 
-Start Python in a child process inheriting that environment:
+dotnet run --project src/NexusAgent.Api
+```
 
-    Start-Process powershell.exe -ArgumentList '-NoExit','-File','services/nexusagent-ai/Start-LocalInference.ps1'
+The API exposes the following health endpoints:
 
-The inference service binds to 127.0.0.1:8001 with one worker.
-Do not commit credentials or expose the local service publicly.
+| Endpoint        | Purpose              |
+| --------------- | -------------------- |
+| `/health`       | Application health   |
+| `/health/ready` | Dependency readiness |
 
-E5 consolidated regression: 486 passing tests, eight benchmark
-gates and eight security holdout cases.
+Development business endpoints are not exposed in Production or Staging.
+
+### Configure local AI inference
+
+Install Python 3.12 and Ollama, then download the required models.
+
+```powershell
+ollama pull qwen2.5:3b
+ollama pull qwen3-embedding:4b
+```
+
+Create a Python virtual environment and install the inference dependencies.
+
+```powershell
+Push-Location services/nexusagent-ai
+
+py -3.12 -m venv .venv
+
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+Pop-Location
+```
+
+Generate a session credential for authenticated communication between the .NET application and the Python inference service.
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+
+try {
+    $rng.GetBytes($bytes)
+}
+finally {
+    $rng.Dispose()
+}
+
+$env:NEXUS_INFERENCE_API_KEY = [BitConverter]::ToString(
+    $bytes
+).Replace("-", "").ToLowerInvariant()
+```
+
+Start the inference service from the same PowerShell session.
+
+```powershell
+Start-Process powershell.exe -ArgumentList `
+    '-NoExit', `
+    '-File', `
+    'services/nexusagent-ai/Start-LocalInference.ps1'
+```
+
+Configure the application to use local inference.
+
+```powershell
+$env:Embeddings__Provider = "LocalPython"
+$env:GroundedAnswers__Provider = "LocalPython"
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+
+dotnet run --project src/NexusAgent.Api
+```
+
+The inference service binds to `127.0.0.1:8001`.
+
+Both services must inherit the same inference credential. Do not commit credentials or expose the local inference service publicly.
+
+Multi-agent execution requires explicit development opt-in.
+
+```powershell
+$env:Agents__EnableDevelopmentExecution = "true"
+```
+
+Set this variable before starting the API when testing governed agent execution.
+
+### Run automated tests
+
+Run the .NET regression suite from the repository root.
+
+```powershell
+dotnet test NexusAgent.slnx -c Release
+```
+
+Run the Python evaluation and inference tests.
+
+```powershell
+Push-Location services/nexusagent-ai
+
+.\.venv\Scripts\python.exe -m pytest -q
+
+Pop-Location
+```
+
+Additional service-specific integration tests require their corresponding local dependencies and acceptance fixtures.
+
+See the Java [event processing service](services/nexusagent-events), Angular [dashboard](services/nexusagent-dashboard) and associated architecture documentation for service-specific configuration and acceptance procedures.
+
+### Repository structure
+
+| Directory                        | Contents                                            |
+| -------------------------------- | --------------------------------------------------- |
+| `src/`                           | .NET application, domain, API and infrastructure    |
+| `services/nexusagent-ai/`        | Python inference and evaluation service             |
+| `services/nexusagent-events/`    | Java event processing and streaming                 |
+| `services/nexusagent-dashboard/` | Angular monitoring dashboard                        |
+| `tests/`                         | .NET unit, architecture and integration tests       |
+| `infra/`                         | Infrastructure definitions                          |
+| `docs/`                          | Architecture, security and acceptance documentation |
+| `tools/`                         | Supporting development and verification utilities   |
+
+### Azure infrastructure
+
+Terraform definitions are maintained in [infra/terraform](infra/terraform).
+
+The target Azure architecture includes managed application hosting, enterprise identity, AI inference, search, messaging, storage, networking and observability.
+
+The infrastructure represents the intended cloud deployment architecture. Its presence in the repository does not establish successful production deployment or operational acceptance.
+
+Operational documentation is maintained in [docs/runbooks](docs/runbooks).
 
 ## 5. Current limitations and next milestones
 
-NexusAgent AI has completed local-scope engineering work through E9, but it is not a verified production deployment. The E9 acceptance record notes that production authentication, active inference interruption, historical cross-system cleanup and production release authorization have not been established.
+The current implementation covers governed retrieval, local AI inference, multi-agent orchestration, durable workflows, approval controls, event processing, NoSQL persistence and an Angular monitoring dashboard.
 
-Engineering stages E10–E15 remain open. They cover production identity and authorization, REST integration, deployment automation, CI/CD, distributed observability, Azure infrastructure, operational testing and final acceptance. Historical streaming migration and production cutover are separately gated; neither should be inferred from local Kafka and recovery tests.
+Engineering stages E0–E9 have been completed within their documented local acceptance scope.
 
-See the [completion register](docs/architecture/completion-register.md) for tracked requirements and the evidence required to close them. The README's historical test counts are recorded results, not a new regression run for this documentation change.
+The latest recorded completion register status is 23 closed requirements and 18 open requirements.
+
+### Production identity and authorization
+
+The next engineering milestone is production authentication and trusted caller integration.
+
+This includes enterprise identity, endpoint authorization, trusted requester and approver binding, and further REST contract verification.
+
+### Deployment and automation
+
+Remaining infrastructure work includes:
+
+- Docker and Kubernetes deployment acceptance.
+- Ansible configuration automation.
+- GitHub Actions and Jenkins CI/CD.
+- Distributed telemetry and trace export.
+- Azure infrastructure and AI service validation.
+- Production networking and deployment security.
+- Cloud cost attribution and budget controls.
+
+### Operational readiness
+
+Production streaming cutover and historical migration remain unauthorized.
+
+Further verification is required for historical cross-system reconciliation, active inference interruption, production recovery and distributed consistency.
+
+The recorded frontend dependency assessment identified 16 moderate development dependency findings. These remain tracked for dependency remediation.
+
+Production-level availability, capacity testing, disaster recovery, rollback procedures and operational service-level objectives require further acceptance.
+
+### Final acceptance
+
+The platform is not currently authorized for production release.
+
+The remaining engineering stages must be implemented, integrated, tested and documented before final project acceptance.
+
+Detailed outstanding requirements and closure criteria are maintained in the [completion register](docs/architecture/completion-register.md).
+
+Historical implementation records and acceptance evidence remain available in [docs/architecture](docs/architecture) and the repository's Git history.
