@@ -207,7 +207,7 @@ Azure deployment is not required for local development.
 
 ## 5. Current limitations and next milestones
 
-Engineering stages E0–E9 are closed within their documented local acceptance scope. The completion register records 23 closed and 18 open requirements.
+
 
 Remaining work includes:
 
