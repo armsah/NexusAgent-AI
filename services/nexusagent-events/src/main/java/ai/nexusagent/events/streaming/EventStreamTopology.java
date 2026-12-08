@@ -641,7 +641,7 @@ public final class EventStreamTopology {
 
             String serialized = projection.toString();
 
-            // State and output participate in the Kafka Streams transaction.
+            // State and output share the Kafka Streams transaction.
             // Unexpected persistence failures must propagate.
             identities.put(identityKey, fingerprint);
             history.put(sequenceKey, fingerprint);
@@ -662,8 +662,8 @@ public final class EventStreamTopology {
             context.forward(
                     new Record<>(aggregateKey, serialized, record.timestamp()));
 
-            // Drain contiguous successors already persisted by this task.
-            // State mutations and outputs remain transactionally coordinated.
+            // Drain persisted contiguous successors for this task.
+            // Keep state mutations and outputs in the same transaction.
             drainPending(aggregateKey, record.timestamp());
         }
 
@@ -678,7 +678,7 @@ public final class EventStreamTopology {
             String key = ReconciliationAudit.key(
                     aggregateKey, event.eventId(), status);
 
-            // Preserve the first committed record of each transition.
+            // Retain the first committed record for each transition.
             if (reconciliationAudit.get(key) != null) {
                 return;
             }

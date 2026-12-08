@@ -171,8 +171,8 @@ public sealed class DurableMultiAgentCoordinator(
             catch (OperationCanceledException)
                 when (cancellationToken.IsCancellationRequested)
             {
-                // Disconnects do not destroy recoverable execution state.
-                // The lease expires and another authorized invocation resumes.
+                // Execution state survives client disconnects.
+                // Another authorized invocation resumes after lease expiry.
                 throw;
             }
             catch (OperationCanceledException)

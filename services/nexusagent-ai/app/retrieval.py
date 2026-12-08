@@ -157,7 +157,7 @@ class RetrievalClient:
             if not answer or answer.upper().rstrip(".") == "NONE":
                 return False
 
-            # Require an actual extract from the evidence.
+            # Require an extract from the evidence.
             normalized_answer = " ".join(answer.casefold().split()).rstrip(".!?")
             normalized_sentence = " ".join(sentence.casefold().split())
 
