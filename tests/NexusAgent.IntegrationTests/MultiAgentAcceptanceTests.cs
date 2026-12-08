@@ -353,7 +353,7 @@ public sealed class MultiAgentAcceptanceTests
 
             Assert.NotNull(contentStore);
 
-            // Exercise the actual indexer with a seekable content stream.
+            // Run the indexer with a seekable content stream.
             var contentProxy = System.Reflection.DispatchProxy.Create<
                 NexusAgent.Application.Documents.IDocumentContentStore,
                 AcceptanceContentProxy>();
@@ -881,7 +881,7 @@ public sealed class MultiAgentAcceptanceTests
 
             await transaction.RollbackAsync();
 
-            // Accelerate the real lease-expiry mechanism for testing.
+            // Shorten the lease-expiry interval for testing.
             await db.AgentExecutions
                 .Where(x => x.Id == workflow.Id)
                 .ExecuteUpdateAsync(s => s.SetProperty(
@@ -1175,7 +1175,7 @@ public sealed class MultiAgentAcceptanceTests
 
             await db.SaveChangesAsync();
 
-            // No lexical overlap: retrieval must depend on vector distance.
+            // Without lexical overlap, retrieval depends on vector distance.
             AddIndex(db, document, "Relational persistence.", false);
 
             var vector = new float[1536];

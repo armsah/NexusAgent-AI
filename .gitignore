@@ -1,4 +1,4 @@
-# .NET build outputs
+# .NET build artifacts
 **/bin/
 **/obj/
 
@@ -18,12 +18,12 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Keep example configurations
+# Configuration examples
 !*.tfvars.example
 # Local document storage
 **/document-storage/
 **/DocumentStorage/
 **/uploads/
 
-# Local database backups - never commit
+# Local database backups (do not commit)
 /local-backups/

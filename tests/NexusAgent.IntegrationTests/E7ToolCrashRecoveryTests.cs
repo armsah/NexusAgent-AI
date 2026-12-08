@@ -135,7 +135,7 @@ public sealed class E7ToolCrashRecoveryTests
 
             Assert.NotEqual(0, process.ExitCode);
 
-            // Accelerate the recovery deadline without changing
+            // Shorten the test recovery deadline without changing
             // the production recovery threshold.
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE workflow_tool_executions

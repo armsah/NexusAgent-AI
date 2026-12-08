@@ -403,13 +403,13 @@ public sealed class DurableAgentPersistenceTests
                 SELECT pg_sleep(60);
                 """;
 
-            // Separate commands ensure the lease update commits before sleep.
+            // Commit the lease update before sleeping.
             var arguments =
                 $"exec -e PGAPPNAME={applicationName} nexusagent-postgres " +
                 "-i psql -U nexusagent -d nexusagent " +
                 "-v ON_ERROR_STOP=1";
 
-            // docker exec options must precede the container name.
+            // Place docker exec options before the container name.
             arguments =
                 $"exec -i -e PGAPPNAME={applicationName} nexusagent-postgres " +
                 "psql -U nexusagent -d nexusagent -v ON_ERROR_STOP=1";
@@ -573,7 +573,7 @@ public sealed class DurableAgentPersistenceTests
                 Assert.Equal("Running", before.Status);
                 Assert.Equal(1, before.NextStage);
 
-                // Shorten the test lease, then allow natural expiry.
+                // Shorten the test lease and wait for expiry.
                 await db.AgentExecutions
                     .Where(x => x.Id == executionId)
                     .ExecuteUpdateAsync(s => s.SetProperty(
