@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-This document defines the permitted autonomy levels, deterministic risk classification, human-approval requirements, prohibited operations, and execution invariants for NexusAgent AI.
+This policy defines permitted autonomy levels, risk classification, human approval, prohibited operations and execution invariants.
 
 The governing principle is:
 

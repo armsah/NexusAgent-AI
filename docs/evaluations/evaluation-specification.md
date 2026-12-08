@@ -5,7 +5,7 @@
 **Status:** Initial specification
 **Purpose:** Define measurable quality, safety, reliability, and operational gates before implementation
 
-## 1. Evaluation Objective
+## 1. Objective
 
 NexusAgent AI must be evaluated as a governed enterprise system rather than only as a language model.
 

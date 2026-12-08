@@ -46,13 +46,13 @@ variable "container_image" {
 }
 
 variable "deploy_api" {
-  description = "Whether to deploy the API container"
+  description = "Enable API container deployment"
   type        = bool
   default     = false
 }
 
 variable "enable_ai_services" {
-  description = "Whether to provision optional AI services"
+  description = "Enable optional AI services"
   type        = bool
   default     = false
 }
@@ -64,7 +64,7 @@ variable "tags" {
 }
 
 variable "deploy_data_services" {
-  description = "Whether to provision PostgreSQL resources"
+  description = "Enable PostgreSQL provisioning"
   type        = bool
   default     = false
 }

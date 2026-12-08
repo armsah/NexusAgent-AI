@@ -128,7 +128,7 @@ RiskEvaluated
 
 An LLM conversation must not implicitly determine whether an approved or privileged operation is executable.
 
-### 4.2 Authorization Must Remain Application-Controlled
+### 4.2 Application-Controlled Authorization
 
 The model cannot:
 

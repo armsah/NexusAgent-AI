@@ -312,7 +312,7 @@ The intended governed workflow is:
 
 ## 9. Success Criteria
 
-NexusAgent AI is considered successful when the implementation demonstrates that:
+The implementation must demonstrate that:
 
 - users receive grounded answers based only on authorized evidence;
 - citations are stable and reproducible;
@@ -333,7 +333,7 @@ NexusAgent AI is considered successful when the implementation demonstrates that
 
 ## 10. P0 Relationship
 
-This document establishes the business and system scope for NexusAgent AI.
+The business and system scope forms the P0 baseline.
 
 The remaining P0 specifications define:
 

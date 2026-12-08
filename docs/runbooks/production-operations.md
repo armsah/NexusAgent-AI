@@ -10,7 +10,7 @@ No Azure environment is currently provisioned. Cloud recovery,
 load testing, and rollback procedures below are operational plans,
 not evidence of completed production drills.
 
-The API deliberately exposes business endpoints only in Development.
+The API exposes business endpoints only in Development.
 Production and Staging expose health endpoints but do not expose
 development-identity business operations. Real authentication and
 authorization must be implemented before enabling business routes

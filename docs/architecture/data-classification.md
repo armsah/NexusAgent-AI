@@ -6,7 +6,7 @@
 
 ## 1. Purpose
 
-This document defines the data-classification and handling baseline for NexusAgent AI.
+NexusAgent AI classifies and handles data according to the following policy.
 
 The policy governs data across:
 

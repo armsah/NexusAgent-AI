@@ -6,11 +6,11 @@
 
 ## 1. Purpose
 
-This document defines the measurable non-functional requirements (NFRs), service-level objectives (SLOs), quality gates, and operational constraints for NexusAgent AI.
+NexusAgent AI uses measurable non-functional requirements (NFRs), service-level objectives (SLOs), quality gates and operational constraints.
 
 These requirements establish the acceptance baseline used throughout P1–P19.
 
-AI quality thresholds that require an empirical baseline are finalized through the evaluation harness in P14. Until then, this document defines the metric, measurement method, and release-gate requirement rather than inventing unsupported numerical quality targets.
+P14 establishes empirical AI quality thresholds through the evaluation harness. Until then, the requirements specify metrics, measurement methods and release gates without unsupported numerical targets.
 
 ---
 

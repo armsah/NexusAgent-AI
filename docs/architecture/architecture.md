@@ -5,7 +5,7 @@
 **Status:** Initial specification
 **Architecture style:** Governed enterprise agentic RAG with deterministic control boundaries
 
-## 1. Architecture Objective
+## 1. Objective
 
 NexusAgent AI is a governed enterprise agentic RAG and knowledge-automation platform on Microsoft Azure.
 
@@ -205,7 +205,7 @@ All application components
 
 ---
 
-## 5. Major Component Responsibilities
+## 5. Component Responsibilities
 
 ### 5.1 Front Door / WAF
 

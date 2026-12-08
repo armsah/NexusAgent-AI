@@ -50,26 +50,26 @@ output "storage_account_name" {
 }
 
 output "api_fqdn" {
-  description = "API Container App hostname, when deployed"
+  description = "Deployed API Container App hostname"
   value       = try(azurerm_container_app.api[0].ingress[0].fqdn, null)
 }
 
 output "worker_container_app_id" {
-  description = "Worker Container App ID, when deployed"
+  description = "Deployed Worker Container App ID"
   value       = try(azurerm_container_app.worker[0].id, null)
 }
 
 output "postgres_server_fqdn" {
-  description = "PostgreSQL server hostname, when deployed"
+  description = "Deployed PostgreSQL server hostname"
   value       = try(azurerm_postgresql_flexible_server.main[0].fqdn, null)
 }
 
 output "ai_search_endpoint" {
-  description = "Azure AI Search endpoint, when deployed"
+  description = "Deployed Azure AI Search endpoint"
   value       = try("https://${azurerm_search_service.main[0].name}.search.windows.net", null)
 }
 
 output "azure_openai_endpoint" {
-  description = "Azure OpenAI endpoint, when deployed"
+  description = "Deployed Azure OpenAI endpoint"
   value       = try(azurerm_cognitive_account.openai[0].endpoint, null)
 }

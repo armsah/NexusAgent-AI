@@ -144,7 +144,7 @@ Grounded response + citations
 
 ## 4. Rationale
 
-### 4.1 Enterprise Search Is a Distinct Workload
+### 4.1 Enterprise Search Workload
 
 Transactional workflow persistence and enterprise information retrieval have different access patterns.
 

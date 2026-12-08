@@ -149,7 +149,7 @@ Before any deployment:
 10. Review estimated Azure costs and establish budget controls.
 11. Test application connectivity, identity permissions, and observability.
 
-## Current Validation Status
+## Validation Status
 
 - Terraform initialization: passed.
 - Terraform formatting: passed.
